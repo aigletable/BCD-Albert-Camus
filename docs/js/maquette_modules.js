@@ -1,6 +1,6 @@
 /* ============================================================================
- * BCD Express — Modules complémentaires de la maquette "Le Comptoir"
- * Écrans : 📚 Les Livres • 🎒 Mallettes • ⚙️ Gestion (Élèves, Étiquettes, Récolement, Outils)
+ * BCD Albert Camus — Modules complémentaires de l'application web
+ * Écrans : Le Comptoir • Les Livres • Mallettes • Gestion (Élèves, Étiquettes, Récolement, Outils)
  * Fonctionnement 100 % autonome en local (file://) sans dépendance réseau ni modules ES.
  * ============================================================================ */
 
@@ -20,9 +20,14 @@
                 desc: "Albums classés par ordre alphabétique d'auteur (A à T)",
                 deskRelation: "👁️ Visible depuis le bureau en biais",
                 deskBadgeClass: "success",
-                targetLook: { x: 4.2, y: 0.85, z: 3.35 },
-                camPos: { x: 4.2, y: 1.45, z: 1.6 },
-                highlight: { w: 1.5, h: 0.045, d: 0.28, x: 4.2, y: 0.82, z: 3.35 }
+                levels: 4,
+                tierIndex: 2,
+                slotRatio: 0.35,
+                slotLabel: "Tiers gauche • Albums A–G",
+                slot: { x: 3.96, y: 0.913, z: 3.32, width: 0.28 },
+                targetLook: { x: 4.10, y: 0.98, z: 3.35 },
+                camPos: { x: 4.05, y: 1.45, z: 1.55 },
+                highlight: { w: 1.5, h: 0.045, d: 0.28, x: 4.2, y: 0.913, z: 3.35 }
             };
         }
         if (!SHELF_PRESETS['6_bas']) {
@@ -30,27 +35,37 @@
                 name: "Îlot central 6 • Revues & Magazines",
                 targetFace: "bas",
                 faceName: "Face Arrière (Côté Bacs CP)",
-                tierName: "Bac & présentoir bas",
+                tierName: "Rayon 1 (Revues & dossiers)",
                 desc: "Astrapi, J'aime Lire, Images Doc, Petit Léonard",
                 deskRelation: "🔄 Face Sud de l'îlot 6 (vers les bacs CP)",
                 deskBadgeClass: "late",
-                targetLook: { x: 4.2, y: 0.75, z: 3.65 },
-                camPos: { x: 4.2, y: 1.45, z: 5.2 },
-                highlight: { w: 1.5, h: 0.045, d: 0.28, x: 4.2, y: 0.72, z: 3.65 }
+                levels: 4,
+                tierIndex: 1,
+                slotRatio: 0.65,
+                slotLabel: "Tiers droit • Revues J'aime Lire",
+                slot: { x: 4.44, y: 0.547, z: 3.68, width: 0.28 },
+                targetLook: { x: 4.35, y: 0.68, z: 3.65 },
+                camPos: { x: 4.40, y: 1.35, z: 5.25 },
+                highlight: { w: 1.5, h: 0.045, d: 0.28, x: 4.2, y: 0.547, z: 3.65 }
             };
         }
         if (!SHELF_PRESETS['9']) {
             SHELF_PRESETS['9'] = {
                 name: "Meuble 9 • Bacs bois fenêtres CP/CE1",
-                targetFace: "gauche",
+                targetFace: "haut",
                 faceName: "Bac bois sous radiateur",
                 tierName: "Compartiments bas CP/CE1",
                 desc: "Premières lectures et documentaires Wapiti CP/CE1",
                 deskRelation: "🔄 Sous les grandes fenêtres (fond de salle)",
                 deskBadgeClass: "late",
-                targetLook: { x: 4.95, y: 0.45, z: 7.05 },
-                camPos: { x: 4.95, y: 1.65, z: 5.4 },
-                highlight: { w: 1.0, h: 0.14, d: 0.55, x: 4.95, y: 0.58, z: 7.05 }
+                levels: 1,
+                tierIndex: 0,
+                slotRatio: 0.30,
+                slotLabel: "Bac gauche • Premières lectures CP",
+                slot: { x: 4.74, y: 0.62, z: 7.05, width: 0.32 },
+                targetLook: { x: 4.85, y: 0.62, z: 7.05 },
+                camPos: { x: 4.85, y: 1.65, z: 5.35 },
+                highlight: { w: 1.0, h: 0.14, d: 0.55, x: 4.95, y: 0.62, z: 7.05 }
             };
         }
     }
@@ -680,13 +695,26 @@
         }
     ];
 
+    function profileSvg(profileId, size = 34) {
+        const paths = {
+            prof_cp: '<path d="M12 22V12"/><path d="M12 12c0-4.4 3.6-8 8-8 0 4.4-3.6 8-8 8z"/><path d="M12 15c-4.4 0-8-3.6-8-8 4.4 0 8 3.6 8 8z"/>',
+            prof_ce1: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+            prof_ce2: '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>',
+            prof_cm1: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10"/><path d="M7 13h6"/>',
+            prof_cm2: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+            admin_bcd: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+        };
+        const d = paths[profileId] || paths.prof_cm1;
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    }
+
     const PROFILES_DATA = [
         { id: 'prof_cp', role: 'TEACHER', classe: 'CP', teacherName: 'Mme Roy', badgeCode: 'ENS-01', emoji: '🌱', bg: 'linear-gradient(135deg, #10B981, #059669)' },
-        { id: 'prof_ce1', role: 'TEACHER', classe: 'CE1', teacherName: 'Mme Blanc', badgeCode: 'ENS-02', emoji: '🦊', bg: 'linear-gradient(135deg, #F59E0B, #D97706)' },
-        { id: 'prof_ce2', role: 'TEACHER', classe: 'CE2', teacherName: 'M. Martin', badgeCode: 'ENS-03', emoji: '🦉', bg: 'linear-gradient(135deg, #3B82F6, #1D4ED8)' },
-        { id: 'prof_cm1', role: 'TEACHER', classe: 'CM1-A', teacherName: 'Mme Dupont', badgeCode: 'ENS-04', emoji: '🦁', bg: 'linear-gradient(135deg, #1E5139, #15803D)' },
-        { id: 'prof_cm2', role: 'TEACHER', classe: 'CM2-B', teacherName: 'M. Simon', badgeCode: 'ENS-05', emoji: '🚀', bg: 'linear-gradient(135deg, #7C3AED, #5B21B6)' },
-        { id: 'admin_bcd', role: 'ADMIN', classe: null, teacherName: 'Admin / Bénévole BCD', badgeCode: 'ADMIN', emoji: '🛠️', bg: 'linear-gradient(135deg, #334155, #0F172A)', pin: '1234' }
+        { id: 'prof_ce1', role: 'TEACHER', classe: 'CE1', teacherName: 'Mme Blanc', badgeCode: 'ENS-02', emoji: '📖', bg: 'linear-gradient(135deg, #F59E0B, #D97706)' },
+        { id: 'prof_ce2', role: 'TEACHER', classe: 'CE2', teacherName: 'M. Martin', badgeCode: 'ENS-03', emoji: '✨', bg: 'linear-gradient(135deg, #3B82F6, #1D4ED8)' },
+        { id: 'prof_cm1', role: 'TEACHER', classe: 'CM1-A', teacherName: 'Mme Dupont', badgeCode: 'ENS-04', emoji: '📘', bg: 'linear-gradient(135deg, #1E5139, #15803D)' },
+        { id: 'prof_cm2', role: 'TEACHER', classe: 'CM2-B', teacherName: 'M. Simon', badgeCode: 'ENS-05', emoji: '🧭', bg: 'linear-gradient(135deg, #7C3AED, #5B21B6)' },
+        { id: 'admin_bcd', role: 'ADMIN', classe: null, teacherName: 'Admin / Bénévole BCD', badgeCode: 'ADMIN', emoji: '🛡️', bg: 'linear-gradient(135deg, #334155, #0F172A)', pin: '1234' }
     ];
 
     const SESSION_STATE = {
@@ -698,15 +726,16 @@
     };
 
     const LABEL_FORMATS = {
+        UNIVERSEL_27: { name: 'Universel BCD : 27 étiquettes (62 × 30 mm — Code 128)', perPage: 27, cols: 3, desc: '62 × 30 mm • Code 128 haute netteté, lisible douchette USB & téléphone' },
         AVERY_24: { name: 'Avery L7160 / Standard (24 étiquettes par page — 3 × 8)', perPage: 24, cols: 3, desc: '63,5 × 38,1 mm • Format idéal dos et couverture BCD' },
         AVERY_21: { name: 'Avery L7159 / Agipa (21 étiquettes par page — 3 × 7)', perPage: 21, cols: 3, desc: '63,5 × 38,1 mm avec marges larges' },
         AGIPA_40: { name: 'Mini codes-barres dos (40 étiquettes par page — 4 × 10)', perPage: 40, cols: 4, desc: '48,5 × 25,4 mm • Spécial tranches fines CP/albums' }
     };
 
     const BACKUPS_DATA = [
-        { file: 'bcd_camus_2026-11-26_10h30.db', date: 'Aujourd’hui à 10h30', size: '1,42 Mo', type: 'Sauvegarde manuelle' },
-        { file: 'bcd_camus_2026-11-25_17h45.db', date: 'Hier à 17h45', size: '1,41 Mo', type: 'Fermeture automatique' },
-        { file: 'bcd_camus_2026-11-20_16h15.db', date: '20 novembre à 16h15', size: '1,38 Mo', type: 'Export avant vacances' }
+        { file: 'bcd_camus_2026-12-10_09h30.db', date: 'Aujourd’hui à 09h30', size: '1,44 Mo', type: 'Sauvegarde manuelle' },
+        { file: 'bcd_camus_2026-12-09_17h45.db', date: 'Hier à 17h45', size: '1,43 Mo', type: 'Fermeture automatique' },
+        { file: 'bcd_camus_2026-12-01_16h15.db', date: '1er décembre à 16h15', size: '1,41 Mo', type: 'Sauvegarde mensuelle' }
     ];
 
     // ------------------------------------------------------------------------
@@ -744,7 +773,7 @@
     const ETIQUETTES_STATE = {
         filterText: '',
         onlyChecked: false,
-        format: 'AVERY_24',
+        format: 'UNIVERSEL_27',
         startOffset: 1,
         headerText: 'ÉCOLE ALBERT CAMUS PASTEUR',
         showTitle: true,
@@ -885,7 +914,7 @@
         chime();
         setTimeout(() => {
             if (typeof window.highlightBcdZone === 'function') {
-                window.highlightBcdZone(book.zoneKey, true);
+                window.highlightBcdZone(book.zoneKey, true, book.titre);
             }
             notify(`<strong>${escapeHtml(book.titre)}</strong> ➔ ${escapeHtml(book.zoneLabel)}`, '🗺️');
         }, 60);
@@ -923,7 +952,7 @@
 
             return `
                 <button type="button" class="profile-tile ${isAdmin ? 'admin-tile' : ''}" onclick="chooseProfile('${p.id}')">
-                    <div class="profile-avatar-tile" style="background: ${p.bg};">${p.emoji}</div>
+                    <div class="profile-avatar-tile" style="background: ${p.bg};">${profileSvg(p.id, 34)}</div>
                     <div class="profile-name">${escapeHtml(p.teacherName)}</div>
                     <span class="class-tag">${isAdmin ? 'Toute l’école • PIN' : escapeHtml(p.classe)}</span>
                     <div class="profile-meta">${students.length} élèves • ${loansCount} prêt${loansCount > 1 ? 's' : ''}</div>
@@ -933,12 +962,12 @@
 
         const pinHtml = SESSION_STATE.pinPromptOpen ? `
             <form class="profile-pin-card" onsubmit="event.preventDefault(); submitAdminPin(false);">
-                <div style="font-size:13px; font-weight:800; color:var(--ink);">🔒 Code PIN Admin / Bénévole BCD</div>
+                <div style="font-size:13px; font-weight:800; color:var(--ink);">Code PIN Admin / Bénévole BCD</div>
                 <p class="muted-xs">Protège l'accès complet (Gestion, Récolement, Sauvegardes, toutes classes). <strong>Code démo : 1234</strong></p>
                 <div class="profile-pin-row">
                     <input id="adminPinInput" type="password" maxlength="4" placeholder="1234" value="" autofocus>
                     <button type="submit" class="btn-forest">Déverrouiller</button>
-                    <button type="button" class="btn-soft-sm" onclick="submitAdminPin(true)">⚡ Démo</button>
+                    <button type="button" class="btn-soft-sm" onclick="submitAdminPin(true)">Démo rapide</button>
                 </div>
                 ${SESSION_STATE.pinError ? `<div style="color:var(--terracotta); font-size:11.5px; font-weight:700;">${escapeHtml(SESSION_STATE.pinError)}</div>` : ''}
             </form>
@@ -946,8 +975,8 @@
 
         overlay.innerHTML = `
             <div class="profile-splash-inner">
-                <div class="profile-splash-brand">📖 BCD Albert Camus Pasteur • Meudon</div>
-                <h1 class="profile-splash-title">Qui utilise la BCD aujourd'hui ?</h1>
+                <div class="profile-splash-brand">BCD Albert Camus • École élémentaire Pasteur (Meudon)</div>
+                <h1 class="profile-splash-title">Qui ouvre le comptoir BCD aujourd'hui ?</h1>
                 <p class="profile-splash-sub">Choisissez votre classe en 1 clic (ou bipez votre badge enseignant) : vous ne voyez directement que <strong>vos propres élèves</strong>.</p>
 
                 <div class="profile-grid">
@@ -957,13 +986,11 @@
                 ${pinHtml}
 
                 <form class="profile-badge-scanner" onsubmit="handleBadgeLogin(event)">
-                    <span class="scan-badge">⚡ Badge</span>
+                    <span class="scan-badge">Badge</span>
                     <input id="badgeLoginInput" type="text" placeholder="Bipez votre carte enseignant (ex: ENS-04, ENS-01) ou tapez un nom…">
-                    <button type="submit" class="btn-forest-sm">Valider</button>
-                    <button type="button" class="sc-btn" onclick="document.getElementById('badgeLoginInput').value='ENS-01'; handleBadgeLogin();">⚡ Tester bip ENS-01 (CP)</button>
+                    <button type="submit" class="btn-forest-sm">Accéder</button>
+                    <button type="button" class="sc-btn" onclick="document.getElementById('badgeLoginInput').value='ENS-01'; handleBadgeLogin();">Tester bip ENS-01 (CP)</button>
                 </form>
-
-                <a href="index.html" class="muted-xs" style="text-decoration:underline; margin-top:4px;">↩ Revenir au prototype classique de l’application</a>
             </div>
         `;
     }
@@ -1077,9 +1104,9 @@
 
         const headerBtn = document.getElementById('headerProfileBtn');
         if (headerBtn) {
-            headerBtn.innerText = isTeacher
-                ? `${profile.emoji} ${profile.teacherName} • ${profile.classe} ▾`
-                : `🛠️ Admin BCD • Toute l’école ▾`;
+            headerBtn.innerHTML = isTeacher
+                ? `${profileSvg(profile.id, 14)} <span>${escapeHtml(profile.teacherName)} • ${escapeHtml(profile.classe)} ▾</span>`
+                : `${profileSvg('admin_bcd', 14)} <span>Admin BCD • Toute l’école ▾</span>`;
         }
 
         const kpiEl = document.getElementById('headerActiveLoansKpi');
@@ -1088,16 +1115,19 @@
                 const clsLoans = USERS_DATA
                     .filter(u => u.type === 'ELEVE' && u.classe === SESSION_STATE.classe)
                     .reduce((s, u) => s + u.prets.length, 0);
-                kpiEl.innerText = `📚 ${clsLoans} prêt${clsLoans > 1 ? 's' : ''} (${SESSION_STATE.classe})`;
+                kpiEl.innerText = `${clsLoans} prêt${clsLoans > 1 ? 's' : ''} (${SESSION_STATE.classe})`;
             } else {
                 const allLoans = USERS_DATA.reduce((s, u) => s + u.prets.length, 0);
-                kpiEl.innerText = `📚 ${allLoans} prêts actifs (École)`;
+                kpiEl.innerText = `${allLoans} prêts actifs`;
             }
         }
 
         const navGestion = document.getElementById('navBtnGestion');
         if (navGestion) {
-            navGestion.innerText = isTeacher ? `👧 Ma Classe (${SESSION_STATE.classe})` : '⚙️ Gestion';
+            const labelSpan = navGestion.querySelector('span');
+            const text = isTeacher ? `Ma Classe (${SESSION_STATE.classe})` : 'Gestion';
+            if (labelSpan) labelSpan.innerText = text;
+            else navGestion.innerText = text;
         }
 
         const scanInp = document.getElementById('scanInputField');
@@ -2568,7 +2598,7 @@
             `🖨️ Fiche récapitulative A4 — ${escapeHtml(mal.code)}`,
             `<div class="a4-preview-sheet">
                 <div style="display:flex; justify-content:space-between; border-bottom:2px solid #1E5139; padding-bottom:8px; margin-bottom:10px;">
-                    <div><strong>ÉCOLE ALBERT CAMUS PASTEUR • MEUDON</strong><br><span class="muted-xs">Fiche de caisse pédagogique BCD Express</span></div>
+                    <div><strong>ÉCOLE ALBERT CAMUS PASTEUR • MEUDON</strong><br><span class="muted-xs">Fiche de caisse pédagogique — BCD Albert Camus</span></div>
                     <span class="mono-badge">${escapeHtml(mal.code)}</span>
                 </div>
                 <h3 style="margin-bottom:4px;">${escapeHtml(mal.titre)}</h3>
@@ -3378,10 +3408,17 @@
                         }
 
                         <div class="detail-section-card" style="margin-top:8px;">
+                            <h4>Cache local des couvertures (<code>covers/</code>)</h4>
+                            <div class="alert-inline-ok" style="margin-top:4px;">
+                                <strong>635 couvertures pré-enregistrées hors ligne</strong> : chargement instantané sur le PC de l'école même sans Internet ou derrière le proxy Mairie.
+                            </div>
+                        </div>
+
+                        <div class="detail-section-card" style="margin-top:8px;">
                             <h4>🧭 Outils rapides</h4>
                             <div class="header-actions" style="margin-top:8px; flex-wrap:wrap;">
-                                <button class="btn-soft" onclick="notify('Catalogue exporté en CSV UTF-8 (compatible Excel)', '📤')">📤 Exporter catalogue CSV</button>
-                                <a class="btn-soft" href="plan_2d_maquette_3d_bcd.html" target="_blank" style="text-decoration:none;">🗺️ Plan 2D / Maquette 3D complète</a>
+                                <button class="btn-soft" onclick="notify('Catalogue exporté en CSV UTF-8 (compatible Excel)', '📤')">Exporter catalogue CSV</button>
+                                <button type="button" class="btn-soft" onclick="switchMainView('comptoir'); if (typeof setViewerMode === 'function') setViewerMode('room');">Ouvrir le Plan 3D au Comptoir</button>
                             </div>
                         </div>
                     </div>
@@ -3395,7 +3432,7 @@
         const hh = String(now.getHours()).padStart(2, '0');
         const mm = String(now.getMinutes()).padStart(2, '0');
         BACKUPS_DATA.unshift({
-            file: `bcd_camus_2026-11-26_${hh}h${mm}.db`,
+            file: `bcd_camus_2026-12-10_${hh}h${mm}.db`,
             date: `À l’instant (${hh}h${mm})`,
             size: '1,43 Mo',
             type: 'Sauvegarde manuelle'
@@ -3413,6 +3450,111 @@
         chime();
         renderGestionView();
         notify(`Anomalie corrigée : exemplaire créé pour <strong>${escapeHtml(bk.titre)}</strong>`, '✅');
+    }
+
+    // ------------------------------------------------------------------------
+    // 8E. DOUCHETTE TÉLÉPHONE WI-FI & ROUTAGE SUR CHAMP ACTIF
+    // ------------------------------------------------------------------------
+    let lastFocusedInput = null;
+    document.addEventListener('focusin', (e) => {
+        const t = e.target;
+        if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA')) return;
+        if (t.closest('#appModalOverlay') || t.closest('#profileSplashOverlay')) return;
+        if (t.type === 'checkbox' || t.type === 'radio' || t.readOnly || t.disabled) return;
+        lastFocusedInput = t;
+    });
+
+    function openPhoneScannerModal() {
+        const targetLabel = (lastFocusedInput && lastFocusedInput.isConnected && lastFocusedInput.offsetParent !== null)
+            ? (lastFocusedInput.placeholder || lastFocusedInput.id || 'Champ actif sélectionné')
+            : `Champ par défaut de l’onglet (${activeMainView})`;
+
+        const qrSvg = `
+            <svg width="118" height="118" viewBox="0 0 29 29" style="background:#FFFFFF; padding:6px; border:1px solid #CBD5E1; border-radius:10px;" aria-label="QR Code Douchette Wi-Fi">
+                <rect x="0" y="0" width="29" height="29" fill="#FFFFFF"/>
+                <path fill="#1E5139" d="M2,2 h7 v7 h-7 z M3,3 v5 h5 v-5 z M4.5,4.5 h2 v2 h-2 z
+                    M20,2 h7 v7 h-7 z M21,3 v5 h5 v-5 z M22.5,4.5 h2 v2 h-2 z
+                    M2,20 h7 v7 h-7 z M3,21 v5 h5 v-5 z M4.5,22.5 h2 v2 h-2 z
+                    M11,2 h2 v2 h-2 z M15,2 h3 v2 h-3 z M12,5 h3 v2 h-3 z M17,5 h2 v3 h-2 z
+                    M11,9 h4 v2 h-4 z M16,9 h2 v2 h-2 z M2,11 h3 v2 h-3 z M7,11 h2 v4 h-2 z
+                    M11,13 h3 v3 h-3 z M16,12 h3 v2 h-3 z M21,11 h2 v3 h-2 z M25,11 h2 v4 h-2 z
+                    M4,15 h4 v2 h-4 z M10,17 h2 v2 h-2 z M14,16 h4 v2 h-4 z M20,16 h3 v3 h-3 z
+                    M25,17 h2 v2 h-2 z M11,21 h2 v3 h-2 z M15,20 h3 v2 h-3 z M20,21 h2 v4 h-2 z
+                    M24,20 h3 v2 h-3 z M14,24 h4 v3 h-4 z M23,24 h4 v3 h-4 z"/>
+            </svg>`;
+
+        openModal(
+            'Douchette Téléphone Wi-Fi sans fil — BCD Albert Camus',
+            `<div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+                <div style="flex-shrink:0; text-align:center;">
+                    ${qrSvg}
+                    <div class="muted-xs" style="margin-top:4px;">Caméra téléphone</div>
+                </div>
+                <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <span class="status-pill pill-forest">Wi-Fi local chiffré (HTTPS)</span>
+                        <span class="status-pill pill-gold">Jeton de session unique</span>
+                    </div>
+                    <div class="mono-badge" style="padding:6px 10px; font-size:11.5px; word-break:break-all;">https://192.168.1.42:8443/?token=8K4P9Q</div>
+                    <p class="muted-xs">Flashez le QR Code avec l’appareil photo d’un smartphone : aucune application à installer. Chaque code-barres s’écrit directement dans le champ sélectionné.</p>
+                    <div class="alert-inline-ok">
+                        <strong>Destination actuelle du scan :</strong> ${escapeHtml(targetLabel)}
+                    </div>
+                </div>
+            </div>
+            <div class="detail-section-card" style="margin-top:12px;">
+                <h4>Tester un bip depuis la douchette téléphone</h4>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                    <button type="button" class="btn-forest-sm" onclick="simulatePhoneScan('9782070612802', 'Charlie et la Chocolaterie')">Scanner ISBN (9782070612802)</button>
+                    <button type="button" class="btn-soft-sm" onclick="simulatePhoneScan('#102', 'Exemplaire #102')">Scanner exemplaire (#102)</button>
+                    <button type="button" class="btn-soft-sm" onclick="simulatePhoneScan('E-CM107', 'Carte élève E-CM107')">Scanner badge élève (E-CM107)</button>
+                </div>
+            </div>`,
+            `<button class="btn-soft" onclick="closeModal()">Fermer</button>`
+        );
+    }
+
+    function simulatePhoneScan(code, label) {
+        closeModal();
+        chime();
+
+        // Si un champ visible de l'application avait le focus (ex: recherche Les Livres ou Étiquettes), on écrit dedans sans changer d'écran
+        if (lastFocusedInput && lastFocusedInput.isConnected && lastFocusedInput.offsetParent !== null) {
+            lastFocusedInput.focus();
+            lastFocusedInput.value = code;
+            lastFocusedInput.dispatchEvent(new Event('input', { bubbles: true }));
+            if (lastFocusedInput.id === 'etiqQuickInput') {
+                quickAddEtiquetteBook();
+            } else if (lastFocusedInput.id === 'expressReturnInput' && typeof window.handleExpressReturn === 'function') {
+                window.handleExpressReturn({ preventDefault: () => {} });
+            } else if (lastFocusedInput.id === 'scanInputField' && typeof window.handleScanInput === 'function') {
+                window.handleScanInput({ preventDefault: () => {} });
+            } else if (lastFocusedInput.closest('#view-recolement') || (activeMainView === 'gestion' && GESTION_STATE.subTab === 'recolement')) {
+                scanRecolementItem();
+            }
+            notify(`Douchette téléphone : <strong>${escapeHtml(code)}</strong> saisi dans le champ actif (${escapeHtml(label || code)})`, '📱');
+            return;
+        }
+
+        // Sinon routage naturel selon l'écran ouvert
+        if (activeMainView === 'livres') {
+            onLivresSearch(code);
+            notify(`Douchette téléphone : recherche <strong>${escapeHtml(code)}</strong> dans Les Livres`, '📱');
+        } else if (activeMainView === 'gestion' && GESTION_STATE.subTab === 'etiquettes') {
+            const inp = document.getElementById('etiqQuickInput');
+            if (inp) {
+                inp.value = code;
+                quickAddEtiquetteBook();
+            }
+            notify(`Douchette téléphone : <strong>${escapeHtml(code)}</strong> ajouté aux étiquettes`, '📱');
+        } else {
+            const scanInp = document.getElementById('scanInputField');
+            if (scanInp && typeof window.handleScanInput === 'function') {
+                scanInp.value = code;
+                window.handleScanInput({ preventDefault: () => {} });
+            }
+            notify(`Douchette téléphone : <strong>${escapeHtml(code)}</strong> reçu au Comptoir`, '📱');
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -3507,6 +3649,8 @@
 
     window.createNewBackup = createNewBackup;
     window.fixZeroCopyAnomaly = fixZeroCopyAnomaly;
+    window.openPhoneScannerModal = openPhoneScannerModal;
+    window.simulatePhoneScan = simulatePhoneScan;
     window.CATALOG_BOOKS = CATALOG_BOOKS;
     window.MALLETTES_DATA = MALLETTES_DATA;
     window.USERS_DATA = USERS_DATA;
