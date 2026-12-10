@@ -12,7 +12,7 @@ import java.sql.Statement;
 import java.util.stream.Collectors;
 
 /**
- * Gestionnaire centralisé de la connexion et de la persistance SQLite pour l'application BCD Express.
+ * Gestionnaire centralisé de la connexion et de la persistance SQLite pour l'application BCD Albert Camus.
  *
  * <p>Cette classe applique le patron de conception Singleton pour maintenir une connexion
  * JDBC SQLite unique et thread-safe tout au long du cycle de vie de l'application. Elle est
@@ -219,6 +219,10 @@ public final class DatabaseManager {
 
             try {
                 stmt.execute("ALTER TABLE livres ADD COLUMN age_api TEXT DEFAULT '';");
+            } catch (SQLException ignored) {}
+
+            try {
+                stmt.execute("ALTER TABLE livres ADD COLUMN format_cm TEXT DEFAULT '';");
             } catch (SQLException ignored) {}
 
             try {

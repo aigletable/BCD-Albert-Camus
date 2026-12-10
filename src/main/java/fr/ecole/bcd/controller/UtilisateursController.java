@@ -14,6 +14,9 @@ import fr.ecole.bcd.service.PassageAnneeService.OndeImportReport;
 import fr.ecole.bcd.service.PassageAnneeService.PassageAnneeReport;
 import fr.ecole.bcd.service.PassageAnneeService.PromotionItem;
 import fr.ecole.bcd.service.BackupService;
+import fr.ecole.bcd.service.BadgeEleveService;
+import fr.ecole.bcd.service.CouponsLiaisonService;
+import fr.ecole.bcd.service.SessionContext;
 import fr.ecole.bcd.service.SoundService;
 import fr.ecole.bcd.view.DialogHelper;
 
@@ -50,6 +53,7 @@ import java.util.Optional;
 public class UtilisateursController {
 
     // ── Composants FXML — Actions & Filtres ──────────────────────────────
+    @FXML private Label lblScreenTitle;
     @FXML private TextField searchField;
     @FXML private ComboBox<String> classeFilter;
     @FXML private Button btnAdd;
@@ -57,6 +61,10 @@ public class UtilisateursController {
     @FXML private Button btnDelete;
     @FXML private Button btnImportCsv;
     @FXML private Button btnPassageAnnee;
+    @FXML private Button btnPrintBadges;
+    @FXML private Button btnPrintCoupons;
+    @FXML private Button btnOpenComptoir;
+    @FXML private Button btnPrintStudentBadge;
 
     // ── Composants FXML — Cartes KPI ────────────────────────────────────
     @FXML private Label lblKpiEleves;
@@ -168,14 +176,47 @@ public class UtilisateursController {
 
     public void loadData() {
         try {
+            boolean teacherMode = SessionContext.isTeacherMode();
             List<Utilisateur> all = dao.findAll();
+            if (teacherMode) {
+                all = all.stream()
+                        .filter(u -> u.getTypeCompte() == TypeCompte.ELEVE
+                                && SessionContext.matchesActiveClass(u.getClasse()))
+                        .toList();
+            }
             masterData.setAll(all);
 
-            // Charger les classes dans le ComboBox
-            List<String> classes = dao.findAllClasses();
+            // Charger les classes dans le ComboBox (verrouillé sur la classe du prof si actif)
             classeFilter.getItems().clear();
-            classeFilter.getItems().add(null); // Option "Toutes les classes"
-            classeFilter.getItems().addAll(classes);
+            List<String> classes;
+            if (teacherMode) {
+                String activeCls = SessionContext.getActiveClass();
+                classes = List.of(activeCls);
+                classeFilter.getItems().add(activeCls);
+                classeFilter.setValue(activeCls);
+                classeFilter.setDisable(true);
+            } else {
+                classeFilter.setDisable(false);
+                classes = dao.findAllClasses();
+                classeFilter.getItems().add(null); // Option "Toutes les classes"
+                classeFilter.getItems().addAll(classes);
+                classeFilter.setValue(null);
+            }
+
+            // Masquer les outils d'administration globale en mode Enseignant
+            if (lblScreenTitle != null) {
+                lblScreenTitle.setText(teacherMode
+                        ? ("👧 Ma Classe — " + SessionContext.getActiveClass())
+                        : "👥 Élèves & Utilisateurs");
+            }
+            if (btnPassageAnnee != null) {
+                btnPassageAnnee.setVisible(!teacherMode);
+                btnPassageAnnee.setManaged(!teacherMode);
+            }
+            if (btnImportCsv != null) {
+                btnImportCsv.setVisible(!teacherMode);
+                btnImportCsv.setManaged(!teacherMode);
+            }
 
             // KPIs
             long eleves = all.stream().filter(u -> u.getTypeCompte() == TypeCompte.ELEVE).count();
@@ -183,14 +224,18 @@ public class UtilisateursController {
             int nbClasses = classes.size();
 
             if (lblKpiEleves != null) lblKpiEleves.setText(String.valueOf(eleves));
-            if (lblKpiEnseignants != null) lblKpiEnseignants.setText(String.valueOf(enseignants));
+            if (lblKpiEnseignants != null) lblKpiEnseignants.setText(teacherMode ? "1" : String.valueOf(enseignants));
             if (lblKpiClasses != null) lblKpiClasses.setText(String.valueOf(nbClasses));
 
-            updateStatus(all.size() + " utilisateur(s) chargé(s) (" + eleves + " élèves, " + enseignants + " enseignants).");
+            updateStatus(teacherMode
+                    ? ("Classe " + SessionContext.getActiveClass() + " : " + eleves + " élève(s)")
+                    : (all.size() + " utilisateur(s) chargé(s) (" + eleves + " élèves, " + enseignants + " enseignants)."));
 
             // Sélectionner le premier utilisateur par défaut
-            if (!all.isEmpty() && tableView.getSelectionModel().getSelectedItem() == null) {
+            if (!all.isEmpty()) {
                 tableView.getSelectionModel().selectFirst();
+            } else {
+                showUserDetail(null);
             }
 
         } catch (SQLException e) {
@@ -204,6 +249,8 @@ public class UtilisateursController {
             if (userDetailCard != null) userDetailCard.setVisible(false);
             if (btnEdit != null) btnEdit.setDisable(true);
             if (btnDelete != null) btnDelete.setDisable(true);
+            if (btnOpenComptoir != null) btnOpenComptoir.setDisable(true);
+            if (btnPrintStudentBadge != null) btnPrintStudentBadge.setDisable(true);
             return;
         }
 
@@ -211,6 +258,8 @@ public class UtilisateursController {
         if (userDetailCard != null) userDetailCard.setVisible(true);
         if (btnEdit != null) btnEdit.setDisable(false);
         if (btnDelete != null) btnDelete.setDisable(false);
+        if (btnOpenComptoir != null) btnOpenComptoir.setDisable(false);
+        if (btnPrintStudentBadge != null) btnPrintStudentBadge.setDisable(false);
 
         String p = user.getPrenom() != null ? user.getPrenom() : "";
         String n = user.getNom() != null ? user.getNom() : "";
@@ -268,6 +317,21 @@ public class UtilisateursController {
         applyFilters();
     }
 
+    /**
+     * Reçoit un code scanné depuis la Douchette Téléphone Wi-Fi dans l'onglet Élèves & Classes.
+     */
+    public void handleExternalScan(String code) {
+        if (code == null || code.isBlank() || searchField == null) return;
+        String clean = code.trim();
+        Runnable apply = () -> {
+            searchField.setText(clean);
+            searchField.requestFocus();
+            searchField.positionCaret(clean.length());
+        };
+        if (javafx.application.Platform.isFxApplicationThread()) apply.run();
+        else javafx.application.Platform.runLater(apply);
+    }
+
     // =====================================================================
     //  Filtrage
     // =====================================================================
@@ -277,6 +341,12 @@ public class UtilisateursController {
         String selectedClasse = classeFilter.getValue();
 
         filteredData.setPredicate(user -> {
+            if (SessionContext.isTeacherMode()) {
+                if (user.getTypeCompte() != TypeCompte.ELEVE || !SessionContext.matchesActiveClass(user.getClasse())) {
+                    return false;
+                }
+            }
+
             // Filtre par classe
             if (selectedClasse != null && !selectedClasse.isEmpty()) {
                 if (!user.getClasse().equals(selectedClasse)) {
@@ -287,9 +357,11 @@ public class UtilisateursController {
             // Filtre par texte de recherche
             if (searchText != null && !searchText.isBlank()) {
                 String lower = searchText.toLowerCase();
+                String normSearch = BadgeEleveService.normalizeBadgeCode(searchText);
                 return user.getNom().toLowerCase().contains(lower)
                     || user.getPrenom().toLowerCase().contains(lower)
-                    || user.getNumero().toLowerCase().contains(lower);
+                    || user.getNumero().toLowerCase().contains(lower)
+                    || (!normSearch.isEmpty() && BadgeEleveService.normalizeBadgeCode(user.getNumero()).contains(normSearch));
             }
 
             return true;
@@ -596,7 +668,7 @@ public class UtilisateursController {
         Label lblOndeTitle = new Label("Synchronisation directe avec l'export officiel ONDE");
         lblOndeTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 13px;");
         Label lblOndeDesc = new Label("Exportez la liste des élèves depuis le portail académique ONDE (format CSV avec Nom, Prénom, Classe, INE).\n" +
-                "BCD Express mettra à jour automatiquement les classes des élèves existants et ajoutera les nouveaux inscrits.");
+                "BCD Albert Camus mettra à jour automatiquement les classes des élèves existants et ajoutera les nouveaux inscrits.");
         lblOndeDesc.setStyle("-fx-font-size: 11.5px; -fx-text-fill: -color-fg-muted;");
         ondeInfo.getChildren().addAll(lblOndeTitle, lblOndeDesc);
 
@@ -801,5 +873,105 @@ public class UtilisateursController {
 
     private void showInfo(String title, String content) {
         DialogHelper.showInfo(title, content);
+    }
+
+    @FXML
+    private void handleOpenInComptoir() {
+        Utilisateur selected = tableView.getSelectionModel().getSelectedItem();
+        if (selected == null) return;
+        MainApp.openStudentInComptoir(selected);
+    }
+
+    @FXML
+    private void handlePrintCoupons() {
+        try {
+            List<Emprunt> activeLoans = empruntDao.findAllEnCoursWithDetails();
+            String scopeLabel;
+            List<Emprunt> scoped;
+            if (SessionContext.isTeacherMode()) {
+                scopeLabel = "Classe " + SessionContext.getActiveClass();
+                scoped = activeLoans.stream()
+                        .filter(e -> SessionContext.matchesActiveClass(e.getUtilisateurClasse()))
+                        .toList();
+            } else {
+                String cls = classeFilter != null ? classeFilter.getValue() : null;
+                if (cls != null && !cls.isBlank()) {
+                    scopeLabel = "Classe " + cls;
+                    scoped = activeLoans.stream()
+                            .filter(e -> cls.equalsIgnoreCase(e.getUtilisateurClasse()))
+                            .toList();
+                } else {
+                    scopeLabel = "Toute l'école";
+                    scoped = activeLoans;
+                }
+            }
+
+            if (scoped.isEmpty()) {
+                showInfo("Coupons cahier de liaison",
+                        "Aucun emprunt en cours pour « " + scopeLabel + " ».\nAucun coupon à imprimer.");
+                return;
+            }
+
+            File htmlFile = new CouponsLiaisonService().exportCouponsToTempHtml(scopeLabel, scoped);
+            SoundService.playSuccess();
+            MainApp.openDocument(htmlFile);
+        } catch (Exception ex) {
+            SoundService.playError();
+            showError("Erreur génération coupons", ex.getMessage());
+        }
+    }
+
+    @FXML
+    private void handlePrintSelectedBadge() {
+        Utilisateur selected = tableView.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showWarning("Aucune sélection", "Veuillez sélectionner un utilisateur pour imprimer son badge.");
+            return;
+        }
+        try {
+            String p = selected.getPrenom() != null ? selected.getPrenom().trim() : "";
+            String n = selected.getNom() != null ? selected.getNom().trim().toUpperCase() : "";
+            String label = (p + " " + n).trim();
+            if (label.isEmpty()) label = selected.getNumero();
+            File htmlFile = new BadgeEleveService().exportBadgesToTempHtml(label, List.of(selected));
+            SoundService.playSuccess();
+            MainApp.openDocument(htmlFile);
+            updateStatus("🪪 Badge généré pour " + label + ".");
+        } catch (Exception ex) {
+            SoundService.playError();
+            showError("Erreur génération badge", ex.getMessage());
+        }
+    }
+
+    @FXML
+    private void handlePrintBadgesClass() {
+        List<Utilisateur> list = new java.util.ArrayList<>(filteredData != null ? filteredData : masterData);
+        if (list.isEmpty()) {
+            showInfo("Impression de badges", "Aucun utilisateur affiché pour imprimer des badges.");
+            return;
+        }
+        String scopeLabel;
+        if (SessionContext.isTeacherMode()) {
+            scopeLabel = "Classe " + SessionContext.getActiveClass();
+        } else {
+            String cls = classeFilter != null ? classeFilter.getValue() : null;
+            String search = searchField != null ? searchField.getText() : null;
+            if (cls != null && !cls.isBlank()) {
+                scopeLabel = "Classe " + cls;
+            } else if (search != null && !search.isBlank()) {
+                scopeLabel = "Recherche « " + search.trim() + " »";
+            } else {
+                scopeLabel = "Toute l'école";
+            }
+        }
+        try {
+            File htmlFile = new BadgeEleveService().exportBadgesToTempHtml(scopeLabel, list);
+            SoundService.playSuccess();
+            MainApp.openDocument(htmlFile);
+            updateStatus("🪪 " + list.size() + " badge(s) généré(s) pour « " + scopeLabel + " ».");
+        } catch (Exception ex) {
+            SoundService.playError();
+            showError("Erreur génération badges", ex.getMessage());
+        }
     }
 }

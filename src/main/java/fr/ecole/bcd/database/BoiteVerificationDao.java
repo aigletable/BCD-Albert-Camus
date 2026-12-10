@@ -11,7 +11,7 @@ import java.util.List;
  * Objet d'accès aux données (DAO) pour la gestion de la boîte à vérifier et des anomalies d'inventaire.
  *
  * <p>Cette classe gère le stockage et le cycle de vie des enregistrements placés en attente
- * d'intervention humaine dans l'application BCD Express. Elle permet notamment :</p>
+ * d'intervention humaine dans l'application BCD Albert Camus. Elle permet notamment :</p>
  * <ul>
  *   <li>L'enregistrement des scans problématiques (doublons refusés, codes-barres suspects, etc.).</li>
  *   <li>Le suivi du statut de traitement (en attente {@code 'A_VERIFIER'} ou résolu {@code 'RESOLU'}).</li>

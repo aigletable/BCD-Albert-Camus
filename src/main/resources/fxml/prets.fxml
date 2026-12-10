@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 
 <!--
-    Onglet Prêts & Retours — BCD Express
+    Onglet Prêts & Retours — BCD Albert Camus
     Design épuré et moderne conforme à la maquette de référence :
     - En-tête : Titre + Actions (Panier Enseignant, Bilan, Exporter retards, + Nouvel emprunt)
     - 3 Cartes KPI cliquables (Prêts en cours, Retards, Retours du jour)
@@ -18,18 +18,20 @@
       fx:controller="fr.ecole.bcd.controller.PretsController"
       spacing="16" styleClass="tab-content">
 
-    <!-- ── 1. En-tête : Titre & Actions principales ─────────────────────── -->
+    <!-- ── 1. En-tête : Titre & Actions principales (adaptatif) ──────────── -->
     <HBox spacing="12" alignment="CENTER_LEFT">
-        <Label text="Prêts &amp; Retours" styleClass="screen-title"/>
+        <Label text="Prêts &amp; Retours" styleClass="screen-title" minWidth="-Infinity"/>
         <Region HBox.hgrow="ALWAYS"/>
-        <Button fx:id="btnPretPanier" text="🧺 Panier Enseignant" styleClass="btn-outline"
-                onAction="#handlePretPanier"/>
-        <Button fx:id="btnBilanActivite" text="📊 Bilan &amp; Stats" styleClass="btn-outline"
-                onAction="#handleBilanActivite"/>
-        <Button fx:id="btnExportRetards" text="📤 Exporter retards" styleClass="btn-outline"
-                onAction="#handleExportRetards"/>
-        <Button fx:id="btnNewEmprunt" text="➕ Nouvel emprunt" styleClass="btn-blue"
-                onAction="#handleNewEmprunt"/>
+        <FlowPane hgap="8" vgap="6" alignment="CENTER_RIGHT">
+            <Button fx:id="btnPretPanier" text="🧺 Panier Enseignant" styleClass="btn-outline"
+                    onAction="#handlePretPanier"/>
+            <Button fx:id="btnBilanActivite" text="📊 Bilan &amp; Stats" styleClass="btn-outline"
+                    onAction="#handleBilanActivite"/>
+            <Button fx:id="btnExportRetards" text="📤 Exporter retards" styleClass="btn-outline"
+                    onAction="#handleExportRetards"/>
+            <Button fx:id="btnNewEmprunt" text="➕ Nouvel emprunt" styleClass="btn-blue"
+                    onAction="#handleNewEmprunt"/>
+        </FlowPane>
     </HBox>
 
     <!-- ── 2. Cartes KPI cliquables (3 Colonnes comme sur la maquette) ── -->
@@ -60,7 +62,7 @@
             <Label text="📅" styleClass="kpi-icon-box-blue"/>
             <VBox spacing="2">
                 <Label text="Retours du jour" styleClass="kpi-title"/>
-                <Label fx:id="lblKpiRetoursJour" text="0" styleClass="kpi-value" style="-fx-text-fill: #1A66FF;"/>
+                <Label fx:id="lblKpiRetoursJour" text="0" styleClass="kpi-value" style="-fx-text-fill: #1E5139;"/>
             </VBox>
         </HBox>
     </HBox>
@@ -68,7 +70,7 @@
     <!-- ── 3. Actions : Scanner douchette (Gauche) + Recherche & Filtres (Droite) ── -->
     <HBox spacing="14" alignment="CENTER_LEFT">
         <!-- Carte Scanner Douchette (Gauche) -->
-        <VBox spacing="8" prefWidth="380" minWidth="320" styleClass="mockup-card-accent">
+        <VBox spacing="8" prefWidth="340" minWidth="260" styleClass="mockup-card-accent">
             <HBox alignment="CENTER_LEFT" spacing="8">
                 <Label text="⚡ Scanner un exemplaire (Retour direct)" styleClass="card-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
@@ -98,7 +100,7 @@
     </HBox>
 
     <!-- ── 4. Tableau des emprunts en cours ───────────────────────────── -->
-    <TableView fx:id="pretsTableView" VBox.vgrow="ALWAYS" minHeight="240">
+    <TableView fx:id="pretsTableView" VBox.vgrow="ALWAYS" minHeight="150">
         <columns>
             <TableColumn fx:id="colExId" text="N° EX." prefWidth="85"/>
             <TableColumn fx:id="colLivre" text="LIVRE" prefWidth="300"/>

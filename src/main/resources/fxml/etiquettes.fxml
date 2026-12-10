@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 
 <!--
-    Page Dédiée : Impression des Étiquettes & Codes-barres — BCD Express
+    Page Dédiée : Impression des Étiquettes & Codes-barres — BCD Albert Camus
     - Sélection des livres par case à cocher (liste à point)
     - Gestion intelligente des exemplaires multiples (choix du nombre d'étiquettes)
     - Recherche & Ajout ultra-rapide (tape le nom + Entrée = validé et coché)
@@ -18,25 +18,29 @@
     <VBox spacing="14" styleClass="tab-content">
 
         <!-- ── 1. En-tête de la page ────────────────────────────────────── -->
-        <HBox spacing="14" alignment="CENTER_LEFT">
-            <VBox spacing="2" HBox.hgrow="ALWAYS">
+        <HBox spacing="12" alignment="CENTER_LEFT">
+            <VBox spacing="2" HBox.hgrow="ALWAYS" minWidth="240">
                 <Label text="Impression des Étiquettes &amp; Codes-barres" styleClass="screen-title"/>
                 <Label text="Cochez les livres à imprimer, choisissez les quantités d'exemplaires et lancez l'impression de vos planches A4."
-                       style="-fx-text-fill: #64748B; -fx-font-size: 12px;"/>
+                       style="-fx-text-fill: #64748B; -fx-font-size: 12px;" wrapText="true"/>
             </VBox>
 
-            <!-- Actions globales -->
-            <Button text="🔄 Actualiser" styleClass="btn-outline" onAction="#handleActualiser"/>
-            <Button text="☑️ Tout cocher" styleClass="btn-outline" onAction="#handleToutCocher"/>
-            <Button text="⬜ Tout décocher" styleClass="btn-outline" onAction="#handleToutDecocher"/>
-            <Button text="✨ 24 derniers ajouts" styleClass="btn-outline" onAction="#handleCocherDerniers"/>
+            <!-- Actions globales (adaptatives sur petits moniteurs) -->
+            <FlowPane hgap="6" vgap="6" alignment="CENTER_RIGHT">
+                <Button text="🔄 Actualiser" styleClass="btn-outline" onAction="#handleActualiser"/>
+                <Button text="☑️ Tout cocher" styleClass="btn-outline" onAction="#handleToutCocher"/>
+                <Button text="⬜ Tout décocher" styleClass="btn-outline" onAction="#handleToutDecocher"/>
+                <Button text="📦 Pile d'ajout" styleClass="btn-outline" onAction="#handleChargerPileAjout"/>
+                <Button fx:id="btnDetectTailles" text="📏 Détecter tailles (BnF)" styleClass="btn-outline" onAction="#handleDetecterTaillesBnf"/>
+                <Button text="✨ 24 derniers ajouts" styleClass="btn-outline" onAction="#handleCocherDerniers"/>
+            </FlowPane>
         </HBox>
 
         <!-- ── 2. Bandeau d'ajout & recherche ultra-rapide ("tape le nom, valide et ça part") ── -->
         <HBox spacing="12" alignment="CENTER_LEFT"
-              style="-fx-background-color: white; -fx-border-color: #93C5FD; -fx-border-width: 1.5px; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 10px 16px; -fx-effect: dropshadow(gaussian, rgba(37,99,235,0.08), 8, 0, 0, 2);">
+              style="-fx-background-color: white; -fx-border-color: #B2D8C3; -fx-border-width: 1.5px; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 10px 16px; -fx-effect: dropshadow(gaussian, rgba(30,81,57,0.08), 8, 0, 0, 2);">
             <Label text="⚡ Recherche &amp; Ajout rapide :"
-                   style="-fx-font-weight: 800; -fx-text-fill: #1D4ED8; -fx-font-size: 12.5px;"/>
+                   style="-fx-font-weight: 800; -fx-text-fill: #1E5139; -fx-font-size: 12.5px;"/>
             <TextField fx:id="txtRechercheRapide"
                        promptText="Tapez le titre d'un livre ou scannez son code-barres (puis appuyez sur Entrée)..."
                        HBox.hgrow="ALWAYS"
@@ -70,7 +74,7 @@
                 </HBox>
 
                 <!-- Tableau principal -->
-                <TableView fx:id="tableLivres" VBox.vgrow="ALWAYS" minHeight="240"
+                <TableView fx:id="tableLivres" VBox.vgrow="ALWAYS" minHeight="160"
                            style="-fx-background-radius: 10px; -fx-border-radius: 10px; -fx-border-color: #E2E8F0;">
                     <columns>
                         <TableColumn fx:id="colSelect" text="☑️" prefWidth="52" style="-fx-alignment: CENTER;"/>
@@ -78,8 +82,9 @@
                         <TableColumn fx:id="colAuteur" text="AUTEUR &amp; ÉDITEUR" prefWidth="180"/>
                         <TableColumn fx:id="colIsbn" text="ISBN" prefWidth="120" style="-fx-alignment: CENTER;"/>
                         <TableColumn fx:id="colExemplaires" text="EN BCD" prefWidth="95" style="-fx-alignment: CENTER;"/>
-                        <TableColumn fx:id="colQuantite" text="ÉTIQUETTES À IMPRIMER" prefWidth="180" style="-fx-alignment: CENTER;"/>
-                        <TableColumn fx:id="colGenre" text="GENRE" prefWidth="110" style="-fx-alignment: CENTER;"/>
+                        <TableColumn fx:id="colQuantite" text="ÉTIQUETTES À IMPRIMER" prefWidth="165" style="-fx-alignment: CENTER;"/>
+                        <TableColumn fx:id="colTaille" text="TAILLE ÉTIQUETTE" prefWidth="150" style="-fx-alignment: CENTER;"/>
+                        <TableColumn fx:id="colGenre" text="GENRE" prefWidth="105" style="-fx-alignment: CENTER;"/>
                     </columns>
                     <placeholder>
                         <Label text="Aucun livre trouvé dans le catalogue." style="-fx-text-fill: #94A3B8; -fx-font-size: 13px;"/>
@@ -94,8 +99,10 @@
                 </HBox>
             </VBox>
 
-            <!-- Colonne Droite : Paramètres de planche A4, Aperçu et Bouton d'impression -->
-            <VBox spacing="14" prefWidth="340" minWidth="320" maxWidth="380">
+            <!-- Colonne Droite : Défilable sur tout écran (Résumé + Planche A4 + Impression toujours accessibles) -->
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED"
+                        minWidth="265" prefWidth="320" maxWidth="360" styleClass="tab-scroll-pane">
+            <VBox spacing="12" style="-fx-padding: 2 6 4 2;">
 
                 <!-- 1. Résumé en direct -->
                 <VBox spacing="8" styleClass="kpi-card"
@@ -117,7 +124,7 @@
                         <VBox spacing="1" HBox.hgrow="ALWAYS">
                             <Label text="Total d'étiquettes" style="-fx-font-size: 11px; -fx-text-fill: #64748B;"/>
                             <Label fx:id="lblNbEtiquettesTotal" text="0 étiquette"
-                                   style="-fx-font-weight: 800; -fx-font-size: 15px; -fx-text-fill: #1D4ED8;"/>
+                                   style="-fx-font-weight: 800; -fx-font-size: 15px; -fx-text-fill: #1E5139;"/>
                         </VBox>
                     </HBox>
 
@@ -143,7 +150,7 @@
 
                     <VBox spacing="4">
                         <Label text="Format de planche A4 :" style="-fx-font-size: 11.5px; -fx-font-weight: 600; -fx-text-fill: #475569;"/>
-                        <ComboBox fx:id="cbFormat" prefWidth="310"/>
+                        <ComboBox fx:id="cbFormat" maxWidth="Infinity"/>
                         <Label fx:id="lblFormatDesc" text="" style="-fx-font-size: 10.5px; -fx-text-fill: #0284C7;" wrapText="true"/>
                     </VBox>
 
@@ -185,7 +192,8 @@
                 <!-- 4. Grand bouton d'impression ("quand j'ai fini ça génère") -->
                 <VBox spacing="8">
                     <Button fx:id="btnImprimer" text="🖨️ Générer &amp; Imprimer les étiquettes"
-                            style="-fx-background-color: #1A66FF; -fx-text-fill: white; -fx-font-weight: 800; -fx-font-size: 13.5px; -fx-background-radius: 10px; -fx-padding: 12px 18px; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(26,102,255,0.35), 8, 0, 0, 2);"
+                            styleClass="btn-blue"
+                            style="-fx-font-weight: 800; -fx-font-size: 13.5px; -fx-padding: 12px 18px;"
                             maxWidth="Infinity"
                             onAction="#handleGenererEtImprimer"/>
                     <Button text="💾 Enregistrer le fichier HTML..." styleClass="btn-outline"
@@ -194,6 +202,7 @@
                 </VBox>
 
             </VBox>
+            </ScrollPane>
 
         </HBox>
 

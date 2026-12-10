@@ -1,5 +1,5 @@
 /**
- * Package racine de l'application BCD Express.
+ * Package racine de l'application BCD Albert Camus.
  * <p>
  * Contient le lanceur principal, la classe d'application JavaFX, les simulations
  * et la suite de tests fonctionnels automatisés.

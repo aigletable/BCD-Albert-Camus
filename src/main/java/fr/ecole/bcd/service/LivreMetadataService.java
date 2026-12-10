@@ -9,7 +9,6 @@ import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -76,11 +75,12 @@ public class LivreMetadataService {
         private final String dewey;
         private final String ageMention;
         private final int pageCount;
+        private final String formatCm;
 
         public MetadataResult(String isbn, String titre, String auteur, String editeur,
                               String datePublication, String couvertureUrl, String source) {
             this(isbn, titre, auteur, editeur, datePublication, couvertureUrl, source,
-                 "", "", "", "", "", new ArrayList<>(), "", "", 0);
+                 "", "", "", "", "", new ArrayList<>(), "", "", 0, "");
         }
 
         public MetadataResult(String isbn, String titre, String auteur, String editeur,
@@ -88,6 +88,15 @@ public class LivreMetadataService {
                               String genre, String theme, String niveau, String description,
                               String collection, List<String> subjects, String dewey,
                               String ageMention, int pageCount) {
+            this(isbn, titre, auteur, editeur, datePublication, couvertureUrl, source,
+                 genre, theme, niveau, description, collection, subjects, dewey, ageMention, pageCount, "");
+        }
+
+        public MetadataResult(String isbn, String titre, String auteur, String editeur,
+                              String datePublication, String couvertureUrl, String source,
+                              String genre, String theme, String niveau, String description,
+                              String collection, List<String> subjects, String dewey,
+                              String ageMention, int pageCount, String formatCm) {
             this.isbn = isbn;
             this.titre = titre;
             this.auteur = auteur;
@@ -104,6 +113,7 @@ public class LivreMetadataService {
             this.dewey = dewey != null ? dewey : "";
             this.ageMention = ageMention != null ? ageMention : "";
             this.pageCount = pageCount;
+            this.formatCm = formatCm != null ? formatCm.trim() : "";
         }
 
         public String getIsbn() { return isbn; }
@@ -122,6 +132,7 @@ public class LivreMetadataService {
         public String getDewey() { return dewey; }
         public String getAgeMention() { return ageMention; }
         public int getPageCount() { return pageCount; }
+        public String getFormatCm() { return formatCm; }
 
         public boolean isFound() {
             return titre != null && !titre.isBlank() && !"Non trouvé".equalsIgnoreCase(titre);
@@ -130,8 +141,10 @@ public class LivreMetadataService {
         /** Convertit le résultat en modèle {@link Livre}. */
         public Livre toLivre() {
             String sujetsStr = subjects != null ? String.join(" ; ", subjects) : "";
-            return new Livre(isbn, titre, auteur, editeur, couvertureUrl, genre, theme, niveau, description,
+            Livre l = new Livre(isbn, titre, auteur, editeur, couvertureUrl, genre, theme, niveau, description,
                     dewey, pageCount, sujetsStr, ageMention);
+            l.setFormatCm(formatCm);
+            return l;
         }
     }
 
@@ -183,13 +196,14 @@ public class LivreMetadataService {
                         String mergedCover = missingCover && !gRes.getCouvertureUrl().isBlank() ? gRes.getCouvertureUrl() : result.getCouvertureUrl();
                         String mergedEditeur = (result.getEditeur() == null || result.getEditeur().isBlank()) && !gRes.getEditeur().isBlank() ? gRes.getEditeur() : result.getEditeur();
                         String mergedDate = (result.getDatePublication() == null || result.getDatePublication().isBlank()) && !gRes.getDatePublication().isBlank() ? gRes.getDatePublication() : result.getDatePublication();
+                        String mergedFormat = (result.getFormatCm() == null || result.getFormatCm().isBlank()) && !gRes.getFormatCm().isBlank() ? gRes.getFormatCm() : result.getFormatCm();
 
                         result = new MetadataResult(
                                 result.getIsbn(), result.getTitre(), result.getAuteur(), mergedEditeur,
                                 mergedDate, mergedCover, result.getSource() + "+GoogleBooks",
                                 result.getGenre(), result.getTheme(), result.getNiveau(),
                                 mergedDesc, result.getCollection(), result.getSubjects(),
-                                result.getDewey(), result.getAgeMention(), mergedPages
+                                result.getDewey(), result.getAgeMention(), mergedPages, mergedFormat
                         );
                     }
                 } catch (Exception ignored) {}
@@ -265,8 +279,46 @@ public class LivreMetadataService {
                 result.getSubjects(),
                 result.getDewey(),
                 result.getAgeMention(),
-                result.getPageCount()
+                result.getPageCount(),
+                result.getFormatCm()
         );
+    }
+
+    /**
+     * Récupère uniquement les dimensions physiques en centimètres (sans vérification de couverture)
+     * pour enrichir rapidement la taille des étiquettes d'un lot de livres.
+     */
+    public String fetchFormatCmOnly(String rawIsbn) {
+        String clean = cleanIsbn(rawIsbn);
+        if (clean.isEmpty() || clean.startsWith("CAMUS-")) return "";
+        try {
+            MetadataResult bnf = fetchFromBnf(clean);
+            if (bnf != null && !bnf.getFormatCm().isBlank()) {
+                return bnf.getFormatCm();
+            }
+        } catch (Exception ignored) {}
+        try {
+            MetadataResult gRes = fetchFromGoogle(clean);
+            if (gRes != null && !gRes.getFormatCm().isBlank()) {
+                return gRes.getFormatCm();
+            }
+        } catch (Exception ignored) {}
+        return "";
+    }
+
+    /**
+     * Normalise une mention de dimensions physiques en centimètres (ex. {@code "19 x 15 cm"}, {@code "18 cm"}).
+     */
+    public static String cleanFormatCm(String raw) {
+        if (raw == null || raw.isBlank()) return "";
+        Matcher m = Pattern.compile(
+                "(\\d+(?:[.,]\\d+)?)(?:\\s*[x×]\\s*(\\d+(?:[.,]\\d+)?))?\\s*cm",
+                Pattern.CASE_INSENSITIVE
+        ).matcher(raw.trim());
+        if (!m.find()) return "";
+        String d1 = m.group(1).replace(',', '.');
+        String d2 = m.group(2) != null ? m.group(2).replace(',', '.') : "";
+        return d2.isEmpty() ? (d1 + " cm") : (d1 + " x " + d2 + " cm");
     }
 
     // =====================================================================
@@ -388,7 +440,7 @@ public class LivreMetadataService {
                     r.getDatePublication(), verifiedCover != null ? verifiedCover : "", r.getSource(),
                     r.getGenre(), r.getTheme(), r.getNiveau(), r.getDescription(),
                     r.getCollection(), r.getSubjects(), r.getDewey(), r.getAgeMention(),
-                    r.getPageCount()
+                    r.getPageCount(), r.getFormatCm()
             ));
         }
 
@@ -622,6 +674,7 @@ public class LivreMetadataService {
                 List<String> subjects = new ArrayList<>();
                 String dewey = "";
                 int pageCount = 0;
+                String formatCm = "";
 
                 for (int i = 0; i < dfNodes.getLength(); i++) {
                     Element df = (Element) dfNodes.item(i);
@@ -644,10 +697,14 @@ public class LivreMetadataService {
                         } else if ("210".equals(tag)) {
                             if ("c".equals(code) && docEditeur.isEmpty()) docEditeur = cleanPublisher(text);
                             else if ("d".equals(code) && docDate.isEmpty()) docDate = text;
-                        } else if ("215".equals(tag) && "a".equals(code)) {
-                            Matcher m = Pattern.compile("(\\d+)\\s*p").matcher(text);
-                            if (m.find()) {
-                                try { pageCount = Integer.parseInt(m.group(1)); } catch (Exception ignored) {}
+                        } else if ("215".equals(tag)) {
+                            if ("a".equals(code)) {
+                                Matcher m = Pattern.compile("(\\d+)\\s*p").matcher(text);
+                                if (m.find()) {
+                                    try { pageCount = Integer.parseInt(m.group(1)); } catch (Exception ignored) {}
+                                }
+                            } else if ("d".equals(code) && formatCm.isEmpty()) {
+                                formatCm = cleanFormatCm(text);
                             }
                         } else if (("225".equals(tag) || "461".equals(tag)) && ("a".equals(code) || "t".equals(code))) {
                             if (collection.isEmpty()) collection = text;
@@ -672,7 +729,7 @@ public class LivreMetadataService {
                             foundIsbn, docTitle, docAuteur, docEditeur, collection, subjects, dewey, ageMention, description, pageCount
                     );
                     list.add(new MetadataResult(foundIsbn, docTitle, docAuteur, docEditeur, docDate, "", "BNF",
-                            cr.getGenre(), cr.getTheme(), cr.getNiveau(), description, collection, subjects, dewey, ageMention, pageCount));
+                            cr.getGenre(), cr.getTheme(), cr.getNiveau(), description, collection, subjects, dewey, ageMention, pageCount, formatCm));
                 }
             }
         } catch (Exception ignored) {}
@@ -751,6 +808,7 @@ public class LivreMetadataService {
             List<String> subjects = new ArrayList<>();
             String dewey = "";
             int pageCount = 0;
+            String formatCm = "";
 
             for (int i = 0; i < dfNodes.getLength(); i++) {
                 Element df = (Element) dfNodes.item(i);
@@ -769,10 +827,14 @@ public class LivreMetadataService {
                     } else if ("210".equals(tag)) {
                         if ("c".equals(code) && editeur.isEmpty()) editeur = cleanPublisher(text);
                         else if ("d".equals(code) && date.isEmpty()) date = text;
-                    } else if ("215".equals(tag) && "a".equals(code)) {
-                        Matcher m = Pattern.compile("(\\d+)\\s*p").matcher(text);
-                        if (m.find()) {
-                            try { pageCount = Integer.parseInt(m.group(1)); } catch (Exception ignored) {}
+                    } else if ("215".equals(tag)) {
+                        if ("a".equals(code)) {
+                            Matcher m = Pattern.compile("(\\d+)\\s*p").matcher(text);
+                            if (m.find()) {
+                                try { pageCount = Integer.parseInt(m.group(1)); } catch (Exception ignored) {}
+                            }
+                        } else if ("d".equals(code) && formatCm.isEmpty()) {
+                            formatCm = cleanFormatCm(text);
                         }
                     } else if (("225".equals(tag) || "461".equals(tag)) && ("a".equals(code) || "t".equals(code))) {
                         if (collection.isEmpty()) collection = text;
@@ -801,7 +863,7 @@ public class LivreMetadataService {
             return new MetadataResult(
                     cleanIsbn, titre, auteurs, editeur, date, "", "BNF",
                     cr.getGenre(), cr.getTheme(), cr.getNiveau(), description,
-                    collection, subjects, dewey, ageMention, pageCount
+                    collection, subjects, dewey, ageMention, pageCount, formatCm
             );
 
         } catch (Exception e) {
@@ -858,6 +920,13 @@ public class LivreMetadataService {
             NodeList dateNodes = doc.getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", "date");
             String date = dateNodes.getLength() > 0 ? dateNodes.item(0).getTextContent().trim() : "";
 
+            // Format physique en cm
+            NodeList fmtNodes = doc.getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", "format");
+            String formatCm = "";
+            for (int i = 0; i < fmtNodes.getLength() && formatCm.isEmpty(); i++) {
+                formatCm = cleanFormatCm(fmtNodes.item(i).getTextContent());
+            }
+
             // Description
             NodeList descNodes = doc.getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", "description");
             String description = descNodes.getLength() > 0 ? descNodes.item(0).getTextContent().trim() : "";
@@ -874,7 +943,7 @@ public class LivreMetadataService {
             );
 
             return new MetadataResult(cleanIsbn, titre, auteurs, editeur, date, "", "BNF",
-                    cr.getGenre(), cr.getTheme(), cr.getNiveau(), description, "", subjects, "", "", 0);
+                    cr.getGenre(), cr.getTheme(), cr.getNiveau(), description, "", subjects, "", "", 0, formatCm);
 
         } catch (Exception e) {
             return null;
@@ -922,6 +991,20 @@ public class LivreMetadataService {
             String description = volumeInfo.optString("description", "");
             int pageCount = volumeInfo.optInt("pageCount", 0);
 
+            String formatCm = "";
+            if (volumeInfo.has("dimensions")) {
+                JSONObject dimObj = volumeInfo.optJSONObject("dimensions");
+                if (dimObj != null) {
+                    String h = dimObj.optString("height", "");
+                    String w = dimObj.optString("width", "");
+                    if (!h.isBlank() && !w.isBlank()) {
+                        formatCm = cleanFormatCm(h.replace(" cm", "").trim() + " x " + w.replace(" cm", "").trim() + " cm");
+                    } else if (!h.isBlank()) {
+                        formatCm = cleanFormatCm(h);
+                    }
+                }
+            }
+
             List<String> subjects = new ArrayList<>();
             if (volumeInfo.has("categories")) {
                 JSONArray arr = volumeInfo.getJSONArray("categories");
@@ -942,7 +1025,7 @@ public class LivreMetadataService {
             );
 
             return new MetadataResult(cleanIsbn, titre, auteurs, editeur, date, cover, "GoogleBooks",
-                    cr.getGenre(), cr.getTheme(), cr.getNiveau(), description, "", subjects, "", "", pageCount);
+                    cr.getGenre(), cr.getTheme(), cr.getNiveau(), description, "", subjects, "", "", pageCount, formatCm);
 
         } catch (Exception e) {
             return null;

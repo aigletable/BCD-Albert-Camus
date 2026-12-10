@@ -2,11 +2,15 @@ package fr.ecole.bcd.controller;
 
 import fr.ecole.bcd.MainApp;
 import fr.ecole.bcd.database.ExemplaireDao;
+import fr.ecole.bcd.database.IntakeQueueDao;
+import fr.ecole.bcd.database.IntakeQueueDao.QueuedBook;
 import fr.ecole.bcd.database.LivreDao;
 import fr.ecole.bcd.model.EtiquetteItem;
 import fr.ecole.bcd.model.Livre;
 import fr.ecole.bcd.service.BarcodeService;
 import fr.ecole.bcd.service.BarcodeService.FormatPlanche;
+import fr.ecole.bcd.service.BarcodeService.TailleLivre;
+import fr.ecole.bcd.service.LivreMetadataService;
 import fr.ecole.bcd.service.SoundService;
 import fr.ecole.bcd.view.AnimationHelper;
 import fr.ecole.bcd.view.CoverHelper;
@@ -18,6 +22,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
@@ -28,7 +33,6 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
 import java.io.File;
-import java.io.IOException;
 import java.net.URL;
 import java.sql.SQLException;
 import java.util.*;
@@ -66,6 +70,7 @@ public class EtiquettesController implements Initializable {
     @FXML private TableColumn<EtiquetteSelectionRow, String> colIsbn;
     @FXML private TableColumn<EtiquetteSelectionRow, Integer> colExemplaires;
     @FXML private TableColumn<EtiquetteSelectionRow, Integer> colQuantite;
+    @FXML private TableColumn<EtiquetteSelectionRow, TailleLivre> colTaille;
     @FXML private TableColumn<EtiquetteSelectionRow, String> colGenre;
 
     // Volet Réglages & Résumé
@@ -81,6 +86,7 @@ public class EtiquettesController implements Initializable {
     @FXML private CheckBox chkTitle;
     @FXML private CheckBox chkBarcode;
     @FXML private CheckBox chkBorders;
+    @FXML private Button btnDetectTailles;
 
     // Aperçu
     @FXML private Label lblPrevHeader;
@@ -93,6 +99,7 @@ public class EtiquettesController implements Initializable {
     // ── Données et DAOs ──────────────────────────────────────────────────────
     private final LivreDao livreDao = new LivreDao();
     private final ExemplaireDao exemplaireDao = new ExemplaireDao();
+    private final LivreMetadataService metadataService = new LivreMetadataService();
 
     private final ObservableList<EtiquetteSelectionRow> masterRows = FXCollections.observableArrayList();
     private FilteredList<EtiquetteSelectionRow> filteredRows;
@@ -102,11 +109,14 @@ public class EtiquettesController implements Initializable {
         private final Livre livre;
         private final BooleanProperty selected = new SimpleBooleanProperty(false);
         private final IntegerProperty quantite = new SimpleIntegerProperty(1);
+        private final ObjectProperty<TailleLivre> tailleEtiquette = new SimpleObjectProperty<>(TailleLivre.MOYEN);
+        private boolean tailleManuelle = false;
 
         public EtiquetteSelectionRow(Livre livre) {
             this.livre = livre;
             int total = livre.getNbExemplaires();
             this.quantite.set(total > 0 ? total : 1);
+            this.tailleEtiquette.set(BarcodeService.detectTailleLivre(livre));
         }
 
         public Livre getLivre() { return livre; }
@@ -115,6 +125,7 @@ public class EtiquettesController implements Initializable {
         public String getAuteur() { return livre.getAuteur() != null ? livre.getAuteur() : ""; }
         public String getEditeur() { return livre.getEditeur() != null ? livre.getEditeur() : ""; }
         public String getGenre() { return livre.getGenre() != null ? livre.getGenre() : ""; }
+        public String getFormatCm() { return livre.getFormatCm(); }
         public int getNbExemplaires() { return livre.getNbExemplaires(); }
 
         public boolean isSelected() { return selected.get(); }
@@ -124,6 +135,14 @@ public class EtiquettesController implements Initializable {
         public int getQuantite() { return quantite.get(); }
         public void setQuantite(int val) { quantite.set(Math.max(1, val)); }
         public IntegerProperty quantiteProperty() { return quantite; }
+
+        public TailleLivre getTailleEtiquette() { return tailleEtiquette.get() != null ? tailleEtiquette.get() : TailleLivre.MOYEN; }
+        public void setTailleEtiquette(TailleLivre t, boolean manual) {
+            this.tailleEtiquette.set(t != null ? t : TailleLivre.MOYEN);
+            this.tailleManuelle = manual;
+        }
+        public boolean isTailleManuelle() { return tailleManuelle; }
+        public ObjectProperty<TailleLivre> tailleEtiquetteProperty() { return tailleEtiquette; }
     }
 
     @Override
@@ -143,9 +162,13 @@ public class EtiquettesController implements Initializable {
     public void loadData() {
         try {
             Map<String, Integer> selectedQuantities = new HashMap<>();
+            Map<String, TailleLivre> manualTailles = new HashMap<>();
             for (EtiquetteSelectionRow r : masterRows) {
                 if (r.isSelected()) {
                     selectedQuantities.put(r.getIsbn(), r.getQuantite());
+                }
+                if (r.isTailleManuelle()) {
+                    manualTailles.put(r.getIsbn(), r.getTailleEtiquette());
                 }
             }
 
@@ -158,9 +181,13 @@ public class EtiquettesController implements Initializable {
                     row.setSelected(true);
                     row.setQuantite(selectedQuantities.get(l.getIsbn()));
                 }
-                // Écouteur pour recalculer les totaux dès qu'une case ou une quantité change
+                if (manualTailles.containsKey(l.getIsbn())) {
+                    row.setTailleEtiquette(manualTailles.get(l.getIsbn()), true);
+                }
+                // Écouteur pour recalculer les totaux dès qu'une case, une quantité ou une taille change
                 row.selectedProperty().addListener((obs, oldV, newV) -> updateKPIs());
                 row.quantiteProperty().addListener((obs, oldV, newV) -> updateKPIs());
+                row.tailleEtiquetteProperty().addListener((obs, oldV, newV) -> updateKPIs());
                 newRows.add(row);
             }
 
@@ -177,6 +204,7 @@ public class EtiquettesController implements Initializable {
      */
     public void selectLivres(List<Livre> livres) {
         if (livres == null || livres.isEmpty()) return;
+        loadData();
         Set<String> targetIsbns = new HashSet<>();
         for (Livre l : livres) {
             if (l != null && l.getIsbn() != null) targetIsbns.add(l.getIsbn());
@@ -188,6 +216,63 @@ public class EtiquettesController implements Initializable {
             }
         }
         updateKPIs();
+    }
+
+    /**
+     * Charge les livres en pré-cochant exactement la liste et les quantités d'étiquettes demandées.
+     */
+    public void selectLivresWithQuantities(Map<String, Integer> isbnQuantities) {
+        if (isbnQuantities == null || isbnQuantities.isEmpty()) return;
+        loadData();
+        int matched = 0;
+        int totalQty = 0;
+        for (EtiquetteSelectionRow r : masterRows) {
+            Integer qty = isbnQuantities.get(r.getIsbn());
+            if (qty != null && qty > 0) {
+                r.setSelected(true);
+                r.setQuantite(qty);
+                matched++;
+                totalQty += qty;
+            }
+        }
+        if (chkFiltreSelectionnes != null) {
+            chkFiltreSelectionnes.setSelected(true);
+        }
+        tableLivres.refresh();
+        updateKPIs();
+        showActionFeedback(
+                "✅ " + matched + " livre(s) (" + totalQty + " étiquette(s)) chargés depuis la pile d'ajout !",
+                "#1E5139"
+        );
+    }
+
+    @FXML
+    private void handleChargerPileAjout() {
+        try {
+            IntakeQueueDao dao = new IntakeQueueDao();
+            List<QueuedBook> queued = dao.findAllWithLivres();
+            if (queued.isEmpty()) {
+                int recovered = dao.importAddedToday();
+                if (recovered > 0) {
+                    queued = dao.findAllWithLivres();
+                }
+            }
+            if (queued.isEmpty()) {
+                DialogHelper.showInfo("Pile d'ajout vide",
+                        "Aucun livre en attente dans la pile.\nAjoutez des livres via « ⚡➕ Ajouter des livres » dans Les Livres.");
+                return;
+            }
+            Map<String, Integer> map = new LinkedHashMap<>();
+            for (QueuedBook qb : queued) {
+                if (qb.livre() != null && qb.livre().getIsbn() != null) {
+                    map.put(qb.livre().getIsbn(), qb.quantite());
+                }
+            }
+            selectLivresWithQuantities(map);
+            SoundService.playSuccess();
+        } catch (SQLException ex) {
+            DialogHelper.showError("Erreur chargement pile", ex.getMessage());
+        }
     }
 
     // ── Configuration du tableau ─────────────────────────────────────────────
@@ -347,6 +432,48 @@ public class EtiquettesController implements Initializable {
             }
         });
 
+        // Taille physique / d'étiquette (cliquable pour basculer Petit / Moyen / Grand)
+        if (colTaille != null) {
+            colTaille.setCellValueFactory(cell -> cell.getValue().tailleEtiquetteProperty());
+            colTaille.setCellFactory(col -> new TableCell<>() {
+                private final Button pill = new Button();
+                {
+                    setAlignment(Pos.CENTER);
+                    pill.setTooltip(new Tooltip("Taille détectée automatiquement — cliquez pour basculer Petit / Moyen / Grand"));
+                    pill.setOnAction(e -> {
+                        EtiquetteSelectionRow row = getTableRow() != null ? getTableRow().getItem() : null;
+                        if (row != null) {
+                            row.setTailleEtiquette(row.getTailleEtiquette().next(), true);
+                            tableLivres.refresh();
+                            updateKPIs();
+                        }
+                    });
+                }
+
+                @Override
+                protected void updateItem(TailleLivre t, boolean empty) {
+                    super.updateItem(t, empty);
+                    EtiquetteSelectionRow row = getTableRow() != null ? getTableRow().getItem() : null;
+                    if (empty || t == null || row == null) {
+                        setGraphic(null);
+                    } else {
+                        String fmt = row.getFormatCm();
+                        String shortFmt = (fmt != null && !fmt.isBlank())
+                                ? " (" + fmt.replace(" cm", "").replace(" x ", "×") + "cm)"
+                                : "";
+                        pill.setText(t.getLibelle() + shortFmt);
+                        String style = switch (t) {
+                            case PETIT -> "-fx-background-color: #FCEEE8; -fx-text-fill: #C85A32; -fx-border-color: #F3C4B4; -fx-border-radius: 999; -fx-background-radius: 999; -fx-font-size: 10.5px; -fx-font-weight: 800; -fx-padding: 2 8; -fx-cursor: hand;";
+                            case MOYEN -> "-fx-background-color: #EBF2F8; -fx-text-fill: #2A5C8A; -fx-border-color: #BFDBFE; -fx-border-radius: 999; -fx-background-radius: 999; -fx-font-size: 10.5px; -fx-font-weight: 800; -fx-padding: 2 8; -fx-cursor: hand;";
+                            case GRAND -> "-fx-background-color: #E7F0EC; -fx-text-fill: #1E5139; -fx-border-color: #B2D8C3; -fx-border-radius: 999; -fx-background-radius: 999; -fx-font-size: 10.5px; -fx-font-weight: 800; -fx-padding: 2 8; -fx-cursor: hand;";
+                        };
+                        pill.setStyle(style);
+                        setGraphic(pill);
+                    }
+                }
+            });
+        }
+
         // Genre
         colGenre.setCellValueFactory(new PropertyValueFactory<>("genre"));
         colGenre.setCellFactory(col -> new TableCell<>() {
@@ -475,6 +602,17 @@ public class EtiquettesController implements Initializable {
     // ── Recherche & Ajout Ultra-rapide ("tape le nom, valide et ça part") ─────
     private void configureFastSearch() {
         txtRechercheRapide.setOnAction(e -> handleValiderRechercheRapide());
+    }
+
+    /**
+     * Injecte un scan provenant de la Douchette Téléphone Wi-Fi dans l'onglet Étiquettes.
+     */
+    public void handleExternalScan(String code) {
+        if (code == null || code.isBlank()) return;
+        Platform.runLater(() -> {
+            txtRechercheRapide.setText(code.trim());
+            handleValiderRechercheRapide();
+        });
     }
 
     @FXML
@@ -630,21 +768,35 @@ public class EtiquettesController implements Initializable {
     // ── Configuration & Aperçu de la Planche A4 ──────────────────────────────
     private void configureSettings() {
         cbFormat.setItems(FXCollections.observableArrayList(
+                FormatPlanche.UNIVERSEL_27,
+                FormatPlanche.UNIVERSEL_48,
                 FormatPlanche.STANDARD_24,
                 FormatPlanche.AVERY_21,
                 FormatPlanche.COMPACT_30,
                 FormatPlanche.GRAND_14,
-                FormatPlanche.TRANCHE_65
+                FormatPlanche.TRANCHE_65,
+                FormatPlanche.ADAPTATIF_AUTO
         ));
-        cbFormat.setValue(FormatPlanche.STANDARD_24);
+        cbFormat.setValue(FormatPlanche.UNIVERSEL_27);
 
-        spStartOffset.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 24, 1));
+        spStartOffset.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 27, 1));
+        spStartOffset.setDisable(false);
+        chkBorders.setSelected(true);
 
         cbFormat.valueProperty().addListener((obs, oldV, f) -> {
             if (f != null) {
-                int max = f.getTotalParPage();
-                int cur = spStartOffset.getValue();
-                spStartOffset.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, max, Math.min(cur, max)));
+                if (f.isAdaptatif()) {
+                    spStartOffset.setDisable(true);
+                    chkBorders.setSelected(true);
+                } else {
+                    spStartOffset.setDisable(false);
+                    if (f == FormatPlanche.UNIVERSEL_27 || f == FormatPlanche.UNIVERSEL_48) {
+                        chkBorders.setSelected(true);
+                    }
+                    int max = f.getTotalParPage();
+                    int cur = spStartOffset.getValue();
+                    spStartOffset.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, max, Math.min(cur, max)));
+                }
                 updateFormatDescription(f);
                 updateKPIs();
             }
@@ -656,12 +808,18 @@ public class EtiquettesController implements Initializable {
         chkTitle.selectedProperty().addListener((obs, oldV, b) -> updatePreview());
         chkBarcode.selectedProperty().addListener((obs, oldV, b) -> updatePreview());
 
-        updateFormatDescription(FormatPlanche.STANDARD_24);
+        updateFormatDescription(FormatPlanche.UNIVERSEL_27);
         updatePreview();
     }
 
     private void updateFormatDescription(FormatPlanche f) {
-        if (f == FormatPlanche.STANDARD_24) {
+        if (f == FormatPlanche.UNIVERSEL_27) {
+            lblFormatDesc.setText("⭐ 3 colonnes × 9 lignes (62 × 30 mm) — Grand format normalisé en Code 128 : barres épaisses, passe sur tous les livres (petits & grands), scan instantané téléphone et USB.");
+        } else if (f == FormatPlanche.UNIVERSEL_48) {
+            lblFormatDesc.setText("💡 4 colonnes × 12 lignes (48 × 22 mm) — Format compact normalisé Code 128 pour très petits dos.");
+        } else if (f == FormatPlanche.ADAPTATIF_AUTO) {
+            lblFormatDesc.setText("✨ Adapte automatiquement la taille d'étiquette (📕 46×22 • 📘 60×30 • 📗 63,5×36 mm) à chaque livre. Repères pointillés activés pour la découpe.");
+        } else if (f == FormatPlanche.STANDARD_24) {
             lblFormatDesc.setText("💡 3 colonnes x 8 lignes (70 x 37 mm) — Standard universel dos de livre.");
         } else if (f == FormatPlanche.AVERY_21) {
             lblFormatDesc.setText("💡 3 colonnes x 7 lignes (63.5 x 38.1 mm) — Format Avery L7160 le plus répandu.");
@@ -692,16 +850,53 @@ public class EtiquettesController implements Initializable {
     }
 
     private void updateKPIs() {
-        long livresCount = masterRows.stream().filter(EtiquetteSelectionRow::isSelected).count();
-        int totalEtiquettes = masterRows.stream()
+        List<EtiquetteSelectionRow> selectedRows = masterRows.stream()
                 .filter(EtiquetteSelectionRow::isSelected)
+                .toList();
+        long livresCount = selectedRows.size();
+        int totalEtiquettes = selectedRows.stream()
                 .mapToInt(EtiquetteSelectionRow::getQuantite)
                 .sum();
 
         lblNbLivresChoisis.setText(livresCount + " livre" + (livresCount > 1 ? "s" : ""));
         lblNbEtiquettesTotal.setText(totalEtiquettes + " étiquette" + (totalEtiquettes > 1 ? "s" : ""));
 
-        FormatPlanche f = cbFormat.getValue() != null ? cbFormat.getValue() : FormatPlanche.STANDARD_24;
+        FormatPlanche f = cbFormat.getValue() != null ? cbFormat.getValue() : FormatPlanche.UNIVERSEL_27;
+
+        if (totalEtiquettes == 0) {
+            lblNbFeuillesA4.setText("0 feuille");
+            lblAntiGaspillageSummary.setText("⚠️ Aucun livre coché actuellement. Cochez les livres dans la liste à gauche.");
+            lblAntiGaspillageSummary.setStyle("-fx-font-size: 11px; -fx-text-fill: #B45309; -fx-background-color: #FEF3C7; -fx-padding: 6px 10px; -fx-background-radius: 6px;");
+            updatePreview();
+            return;
+        }
+
+        if (f.isAdaptatif()) {
+            List<TailleLivre> allSizes = new ArrayList<>(totalEtiquettes);
+            int nbPetit = 0;
+            int nbMoyen = 0;
+            int nbGrand = 0;
+            for (EtiquetteSelectionRow r : selectedRows) {
+                TailleLivre t = r.getTailleEtiquette();
+                int q = Math.max(1, r.getQuantite());
+                for (int i = 0; i < q; i++) allSizes.add(t);
+                switch (t) {
+                    case PETIT -> nbPetit += q;
+                    case MOYEN -> nbMoyen += q;
+                    case GRAND -> nbGrand += q;
+                }
+            }
+            int pages = BarcodeService.estimateAdaptivePages(allSizes);
+            lblNbFeuillesA4.setText(pages + " feuille" + (pages > 1 ? "s" : ""));
+            lblAntiGaspillageSummary.setText(String.format(
+                    "✨ Tirage adaptatif sur %d feuille(s) A4 :\n📕 %d petite(s) (46×22) • 📘 %d moyenne(s) (60×30) • 📗 %d grande(s) (63,5×36 mm)",
+                    pages, nbPetit, nbMoyen, nbGrand
+            ));
+            lblAntiGaspillageSummary.setStyle("-fx-font-size: 11px; -fx-text-fill: #1E5139; -fx-background-color: #E7F0EC; -fx-padding: 6px 10px; -fx-background-radius: 6px;");
+            updatePreview();
+            return;
+        }
+
         int perPage = f.getTotalParPage();
         int offset = spStartOffset.getValue() != null ? spStartOffset.getValue() - 1 : 0;
         int totalSlots = Math.max(0, offset) + totalEtiquettes;
@@ -713,17 +908,90 @@ public class EtiquettesController implements Initializable {
         int usedOnLast = totalSlots > 0 ? (totalSlots % perPage == 0 ? perPage : totalSlots % perPage) : 0;
         int remainingUnused = perPage - usedOnLast;
 
-        if (totalEtiquettes == 0) {
-            lblAntiGaspillageSummary.setText("⚠️ Aucun livre coché actuellement. Cochez les livres dans la liste à gauche.");
-            lblAntiGaspillageSummary.setStyle("-fx-font-size: 11px; -fx-text-fill: #B45309; -fx-background-color: #FEF3C7; -fx-padding: 6px 10px; -fx-background-radius: 6px;");
-        } else {
-            String offsetNotice = offset > 0 ? " (départ décalé de " + offset + " case(s))" : "";
-            lblAntiGaspillageSummary.setText(String.format("📄 %d étiquette(s) sur %d feuille(s) A4%s\n✨ Dernière feuille : %d étiquette(s) utilisée(s), reste %d étiquette(s) vierge(s).",
-                    totalEtiquettes, pages, offsetNotice, usedOnLast, remainingUnused));
-            lblAntiGaspillageSummary.setStyle("-fx-font-size: 11px; -fx-text-fill: #0284C7; -fx-background-color: #E0F2FE; -fx-padding: 6px 10px; -fx-background-radius: 6px;");
-        }
+        String offsetNotice = offset > 0 ? " (départ décalé de " + offset + " case(s))" : "";
+        lblAntiGaspillageSummary.setText(String.format("📄 %d étiquette(s) sur %d feuille(s) A4%s\n✨ Dernière feuille : %d étiquette(s) utilisée(s), reste %d étiquette(s) vierge(s).",
+                totalEtiquettes, pages, offsetNotice, usedOnLast, remainingUnused));
+        lblAntiGaspillageSummary.setStyle("-fx-font-size: 11px; -fx-text-fill: #0284C7; -fx-background-color: #E0F2FE; -fx-padding: 6px 10px; -fx-background-radius: 6px;");
 
         updatePreview();
+    }
+
+    // ── Détection en masse des dimensions physiques depuis la BnF ────────────
+    @FXML
+    private void handleDetecterTaillesBnf() {
+        List<EtiquetteSelectionRow> pool = masterRows.stream()
+                .filter(EtiquetteSelectionRow::isSelected)
+                .toList();
+        if (pool.isEmpty()) {
+            pool = new ArrayList<>(filteredRows);
+        }
+
+        List<EtiquetteSelectionRow> targets = pool.stream()
+                .filter(r -> r.getFormatCm().isBlank()
+                        && !r.getIsbn().isBlank()
+                        && !r.getIsbn().startsWith("CAMUS-"))
+                .toList();
+
+        if (targets.isEmpty()) {
+            showActionFeedback("📏 Toutes les tailles physiques (cm) des livres ciblés sont déjà connues !", "#1E5139");
+            return;
+        }
+
+        if (btnDetectTailles != null) btnDetectTailles.setDisable(true);
+        showActionFeedback("🔎 Récupération des dimensions (cm) depuis la BnF pour " + targets.size() + " livre(s)…", "#2A5C8A");
+
+        Task<Integer> task = new Task<>() {
+            @Override
+            protected Integer call() {
+                int updated = 0;
+                for (int i = 0; i < targets.size(); i++) {
+                    EtiquetteSelectionRow row = targets.get(i);
+                    String fmt = metadataService.fetchFormatCmOnly(row.getIsbn());
+                    if (fmt != null && !fmt.isBlank()) {
+                        try {
+                            livreDao.updateFormatCm(row.getIsbn(), fmt);
+                            updated++;
+                            Platform.runLater(() -> {
+                                row.getLivre().setFormatCm(fmt);
+                                if (!row.isTailleManuelle()) {
+                                    row.setTailleEtiquette(BarcodeService.detectTailleLivre(row.getLivre()), false);
+                                }
+                                tableLivres.refresh();
+                                updateKPIs();
+                            });
+                        } catch (SQLException ignored) {}
+                    }
+                    final int done = i + 1;
+                    final int found = updated;
+                    Platform.runLater(() -> showActionFeedback(
+                            "📏 Analyse BnF : " + done + " / " + targets.size() + " (" + found + " format(s) cm trouvé(s))…",
+                            "#2A5C8A"
+                    ));
+                }
+                return updated;
+            }
+        };
+
+        task.setOnSucceeded(e -> {
+            if (btnDetectTailles != null) btnDetectTailles.setDisable(false);
+            int found = task.getValue() != null ? task.getValue() : 0;
+            SoundService.playSuccess();
+            showActionFeedback(
+                    "📏 " + found + " / " + targets.size() + " dimensions réelles (cm) récupérées depuis la BnF !",
+                    "#1E5139"
+            );
+            tableLivres.refresh();
+            updateKPIs();
+        });
+        task.setOnFailed(e -> {
+            if (btnDetectTailles != null) btnDetectTailles.setDisable(false);
+            SoundService.playWarning();
+            showActionFeedback("⚠️ Impossible de contacter la BnF pour le moment.", "#C85A32");
+        });
+
+        Thread worker = new Thread(task, "BcdDetectTaillesBnf");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     // ── Génération & Impression ("après quand j'ai fini ça génère") ──────────
@@ -737,6 +1005,8 @@ public class EtiquettesController implements Initializable {
         for (EtiquetteSelectionRow row : selected) {
             Livre livre = row.getLivre();
             int needed = row.getQuantite();
+            TailleLivre taille = row.getTailleEtiquette();
+            String fmt = row.getFormatCm();
 
             // Récupère les exemplaires physiques de la base
             List<EtiquetteItem> existing = exemplaireDao.findEtiquettesByIsbn(livre.getIsbn());
@@ -744,7 +1014,7 @@ public class EtiquettesController implements Initializable {
             int taken = 0;
             for (EtiquetteItem ex : existing) {
                 if (taken < needed) {
-                    items.add(ex);
+                    items.add(ex.withTaille(fmt, taille));
                     taken++;
                 } else {
                     break;
@@ -760,7 +1030,9 @@ public class EtiquettesController implements Initializable {
                         livre.getTitre(),
                         livre.getAuteur(),
                         livre.getEditeur(),
-                        ""
+                        "",
+                        fmt,
+                        taille
                 ));
                 taken++;
             }

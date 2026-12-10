@@ -1,0 +1,62 @@
+name: Build Windows Release
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build Windows fat-JAR
+        shell: bash
+        run: mvn -B clean package -DskipTests
+
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          test -f target/bcd-express-1.0-SNAPSHOT.jar
+          cp target/bcd-express-1.0-SNAPSHOT.jar BCD-Express.jar
+          SHORT_SHA="$(git rev-parse --short HEAD)"
+          BUILD_DATE="$(date -u +'%Y-%m-%d %H:%M UTC')"
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          cat > version.txt <<EOF
+          Version : ${SHORT_SHA}
+          Date    : ${BUILD_DATE}
+          Modif   : ${COMMIT_MSG}
+          EOF
+          cat version.txt
+
+      - name: Publish rolling latest-windows GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f latest-windows
+          git push origin refs/tags/latest-windows --force
+          if gh release view latest-windows >/dev/null 2>&1; then
+            gh release upload latest-windows BCD-Express.jar version.txt --clobber
+            gh release edit latest-windows --title "BCD Albert Camus (Dernière version Windows)" --notes-file version.txt
+          else
+            gh release create latest-windows BCD-Express.jar version.txt --title "BCD Albert Camus (Dernière version Windows)" --notes-file version.txt
+          fi

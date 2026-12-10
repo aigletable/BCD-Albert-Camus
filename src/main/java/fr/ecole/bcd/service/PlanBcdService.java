@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -62,21 +61,95 @@ public class PlanBcdService {
                 "2 bd bandes dessinees dessinées asterix astérix tintin lucky luke cedric boule bill gaston garfield bac mangas"
         ));
 
-        // 3. Grand linéaire mural (Romans & Documentaires)
+        // 3A..3F. Grand linéaire mural découpé en 6 bibliothèques réelles (Nord -> Sud)
         list.add(new ZoneBcd(
-                "3", 3,
-                "Grand linéaire mural (Romans & Documentaires)",
-                "Mur Romans S-Z & Docs Histoire",
-                "Bibliothèque murale simple-face (tout le mur droit)",
+                "3A", 3,
+                "Mur 3A — Séries Cultes & Grands Romans",
+                "Mur 3A • Séries Cultes",
+                "Bibliothèque murale 1/6 (Nord)",
                 "Structure jaune, tablettes grises",
                 CategorieMobilier.SHELF,
-                8.3, 8.9, 0.2, 7.3, 1.65,
-                "ROM S-Z / DOC 300-900", 550, "shelf-wall-yellow",
+                8.3, 8.9, 0.20, 1.32, 1.65,
+                "ROM SÉRIES", 95, "shelf-wall-yellow",
                 List.of(
-                        new FaceBcd("Partie haute (vers le couloir)", "Romans : Harry Potter, Le Seigneur des Anneaux, Folio Cadet & Junior, Star Wars, Le Petit Nicolas, Mangas, Milan Poche, Bibliothèque rose, Geronimo, fin d'alphabet (S à Z)"),
-                        new FaceBcd("Partie basse (vers les fenêtres)", "Documentaires : Vie pratique, sociale et culturelle (300-399), Histoire de France, Géographie, Moyen Âge, Histoire du Monde (900-999), Atlas, La Hulotte")
+                        new FaceBcd("Façade murale", "Séries cultes & grands romans : Harry Potter, Le Seigneur des Anneaux, Star Wars, Folio Junior")
                 ),
-                "3 romans harry potter seigneur des anneaux folio cadet junior star wars mangas geronimo documentaires vie pratique sociale culturelle 300 399 histoire france geographie géographie moyen age âge 900 999 atlas hulotte s z"
+                "3 3a mur romans harry potter seigneur des anneaux star wars folio junior series cultes"
+        ));
+
+        list.add(new ZoneBcd(
+                "3B", 3,
+                "Mur 3B — Collections & Petits Romans",
+                "Mur 3B • Collections Romans",
+                "Bibliothèque murale 2/6",
+                "Structure jaune, tablettes grises",
+                CategorieMobilier.SHELF,
+                8.3, 8.9, 1.40, 2.52, 1.65,
+                "ROM COLL", 95, "shelf-wall-yellow",
+                List.of(
+                        new FaceBcd("Façade murale", "Collections romans jeunesse : Le Petit Nicolas, Geronimo, Folio Cadet, Milan Poche, Bibliothèque rose")
+                ),
+                "3 3b mur romans petit nicolas geronimo folio cadet milan poche bibliotheque rose collections"
+        ));
+
+        list.add(new ZoneBcd(
+                "3C", 3,
+                "Mur 3C — Romans Auteurs S à Z",
+                "Mur 3C • Romans S–Z",
+                "Bibliothèque murale 3/6",
+                "Structure jaune, tablettes grises",
+                CategorieMobilier.SHELF,
+                8.3, 8.9, 2.60, 3.72, 1.65,
+                "ROM S–Z", 95, "shelf-wall-yellow",
+                List.of(
+                        new FaceBcd("Façade murale", "Romans classés par ordre alphabétique d'auteur (fin d'alphabet S à Z) & Mangas romans")
+                ),
+                "3 3c mur romans s z auteurs verne mangas alphabetique"
+        ));
+
+        list.add(new ZoneBcd(
+                "3D", 3,
+                "Mur 3D — Documentaires Société & Vie pratique",
+                "Mur 3D • Docs Société 300",
+                "Bibliothèque murale 4/6",
+                "Structure jaune, tablettes grises",
+                CategorieMobilier.SHELF,
+                8.3, 8.9, 3.80, 4.92, 1.65,
+                "DOC 300–399", 90, "shelf-wall-yellow",
+                List.of(
+                        new FaceBcd("Façade murale", "Documentaires Société, Vie pratique, Citoyenneté & Cultures (Dewey 300–399)")
+                ),
+                "3 3d mur documentaires vie pratique sociale culturelle citoyennete vivre ensemble 300 399"
+        ));
+
+        list.add(new ZoneBcd(
+                "3E", 3,
+                "Mur 3E — Documentaires Histoire & Moyen Âge",
+                "Mur 3E • Docs Histoire 900",
+                "Bibliothèque murale 5/6",
+                "Structure jaune, tablettes grises",
+                CategorieMobilier.SHELF,
+                8.3, 8.9, 5.00, 6.12, 1.65,
+                "DOC 900–949", 90, "shelf-wall-yellow",
+                List.of(
+                        new FaceBcd("Façade murale", "Documentaires Histoire de France, Moyen Âge, Antiquité, Préhistoire (Dewey 900–949)")
+                ),
+                "3 3e mur documentaires histoire france moyen age antiquite prehistoire chateau 900 944 949"
+        ));
+
+        list.add(new ZoneBcd(
+                "3F", 3,
+                "Mur 3F — Documentaires Géographie & Atlas",
+                "Mur 3F • Docs Géo & Atlas",
+                "Bibliothèque murale 6/6 (Sud)",
+                "Structure jaune, tablettes grises",
+                CategorieMobilier.SHELF,
+                8.3, 8.9, 6.20, 7.32, 1.65,
+                "DOC 950–999", 85, "shelf-wall-yellow",
+                List.of(
+                        new FaceBcd("Façade murale", "Documentaires Géographie, Histoire du Monde, Atlas, Découverte de la planète, La Hulotte (Dewey 910 / 950–999)")
+                ),
+                "3 3f mur documentaires geographie atlas monde planete hulotte 910 950 999"
         ));
 
         // 4. Îlot central droit (Documentaires & Présentoir)
@@ -283,14 +356,14 @@ public class PlanBcdService {
     }
 
     /**
-     * Retourne l'ensemble de tous les éléments du plan (11 zones + mobilier).
+     * Retourne l'ensemble de tous les éléments du plan (16 zones + mobilier).
      */
     public List<ZoneBcd> getAllZones() {
         return ALL_ZONES;
     }
 
     /**
-     * Retourne uniquement les 11 zones de rangement numérotées (1 à 11).
+     * Retourne uniquement les 16 zones de rangement numérotées (1 à 11, avec 3A..3F).
      */
     public List<ZoneBcd> getNumberedZones() {
         return ALL_ZONES.stream()
@@ -354,78 +427,93 @@ public class PlanBcdService {
                 titre.contains("boule et bill") || titre.contains("gaston") ||
                 titre.contains("garfield") || titre.contains("manga") ||
                 dewey.startsWith("741.5")) {
-            return findById("2").orElse(ALL_ZONES.get(1));
+            return findById("2").orElse(ALL_ZONES.getFirst());
         }
 
         // 2. Livres jeux / Cherche et trouve / Énigmes -> Zone 7
         if (titre.contains("cherche et trouve") || titre.contains("où est charlie") ||
                 titre.contains("livre-jeu") || titre.contains("énigme") || titre.contains("enigme")) {
-            return findById("7").orElse(ALL_ZONES.get(6));
+            return findById("7").orElse(ALL_ZONES.getFirst());
         }
 
         // 3. Pop-up géants ou grands formats à consulter sur place -> Zone 11
         if (titre.contains("pop-up") || titre.contains("géant") || titre.contains("sur place") ||
                 titre.contains("petit prince") || titre.contains("ma vallée")) {
-            return findById("11").orElse(ALL_ZONES.get(10));
+            return findById("11").orElse(ALL_ZONES.getFirst());
         }
 
         // 4. Revues & Magazines -> Zone 10 ou Zone 6
         if ("Revue / Magazine".equalsIgnoreCase(genre)) {
             if (titre.contains("mes premiers j'aime lire") || titre.contains("je lis déjà") ||
                     titre.contains("youpi") || "CP".equalsIgnoreCase(niveau) || "Maternelle".equalsIgnoreCase(niveau)) {
-                return findById("10").orElse(ALL_ZONES.get(9)); // Bac roulant CP/CE1
+                return findById("10").orElse(ALL_ZONES.getFirst()); // Bac roulant CP/CE1
             }
-            return findById("6").orElse(ALL_ZONES.get(5)); // Îlot central gauche (Face bas)
+            return findById("6").orElse(ALL_ZONES.getFirst()); // Îlot central gauche (Face bas)
         }
 
         // 5. Documentaires
         if ("Documentaire".equalsIgnoreCase(genre)) {
             // Débutants CP/CE1 sous radiateur
             if ("CP".equalsIgnoreCase(niveau) || "CE1".equalsIgnoreCase(niveau)) {
-                return findById("9").orElse(ALL_ZONES.get(8));
+                return findById("9").orElse(ALL_ZONES.getFirst());
             }
             // Sciences de la nature & Animaux & Dinosaures (Dewey 500-594) -> Zone 8 (Bibliothèque verte)
             if (dewey.startsWith("5") || theme.contains("science") || theme.contains("animal") ||
                     titre.contains("dinosaure") || titre.contains("nature") || titre.contains("espace")) {
-                return findById("8").orElse(ALL_ZONES.get(7));
+                return findById("8").orElse(ALL_ZONES.getFirst());
             }
-            // Histoire, Géographie, Société (Dewey 300 ou 900) -> Zone 3 (Grand linéaire mural bas)
-            if (dewey.startsWith("9") || dewey.startsWith("3") || theme.contains("histoire") ||
-                    titre.contains("histoire") || titre.contains("atlas") || titre.contains("géographie") || titre.contains("geographie")) {
-                return findById("3").orElse(ALL_ZONES.get(2));
+            // Vie pratique, société, citoyenneté (300-399) -> Mur 3D
+            if (dewey.startsWith("3") || theme.contains("société") || theme.contains("citoyen") || theme.contains("vivre ensemble")) {
+                return findById("3D").orElse(ALL_ZONES.getFirst());
+            }
+            // Géographie, Atlas, Monde (910 / 950-999) -> Mur 3F
+            if (titre.contains("atlas") || titre.contains("géographie") || titre.contains("geographie") ||
+                    titre.contains("monde") || titre.contains("hulotte") || dewey.startsWith("91") ||
+                    dewey.startsWith("95") || dewey.startsWith("96") || dewey.startsWith("97") ||
+                    dewey.startsWith("98") || dewey.startsWith("99")) {
+                return findById("3F").orElse(ALL_ZONES.getFirst());
+            }
+            // Histoire de France, Moyen Âge (900-949) -> Mur 3E
+            if (dewey.startsWith("9") || theme.contains("histoire") ||
+                    titre.contains("histoire") || titre.contains("moyen âge") || titre.contains("château")) {
+                return findById("3E").orElse(ALL_ZONES.getFirst());
             }
             // Techniques (600), Arts & Sports (700) -> Zone 4 (Îlot central droit)
-            return findById("4").orElse(ALL_ZONES.get(3));
+            return findById("4").orElse(ALL_ZONES.getFirst());
         }
 
         // 6. Contes, Poésie & Théâtre -> Zone 1 (Face gauche)
         if ("Conte".equalsIgnoreCase(genre) || "Poésie / Théâtre".equalsIgnoreCase(genre) ||
                 theme.contains("conte") || titre.contains("conte") || titre.contains("poésie")) {
-            return findById("1").orElse(ALL_ZONES.get(0));
+            return findById("1").orElse(ALL_ZONES.getFirst());
         }
 
         // 7. Romans
         if ("Roman".equalsIgnoreCase(genre)) {
-            // Séries cultes ou grands auteurs -> Zone 3 (Grand linéaire haut)
+            // Séries cultes -> Mur 3A
             if (titre.contains("harry potter") || titre.contains("seigneur des anneaux") ||
-                    titre.contains("star wars") || titre.contains("petit nicolas") ||
-                    titre.contains("geronimo") || titre.contains("folio cadet")) {
-                return findById("3").orElse(ALL_ZONES.get(2));
+                    titre.contains("star wars") || titre.contains("folio junior")) {
+                return findById("3A").orElse(ALL_ZONES.getFirst());
+            }
+            // Collections jeunesse -> Mur 3B
+            if (titre.contains("petit nicolas") || titre.contains("geronimo") ||
+                    titre.contains("folio cadet") || titre.contains("milan poche") || titre.contains("bibliothèque rose")) {
+                return findById("3B").orElse(ALL_ZONES.getFirst());
             }
             // Chair de poule / Délires -> Zone 4 (Présentoir incliné)
             if (titre.contains("chair de poule") || titre.contains("délires") || titre.contains("delires")) {
-                return findById("4").orElse(ALL_ZONES.get(3));
+                return findById("4").orElse(ALL_ZONES.getFirst());
             }
             // Petits romans débutants CP -> Zone 10 (Bac roulant)
             if ("CP".equalsIgnoreCase(niveau) || "Maternelle".equalsIgnoreCase(niveau)) {
-                return findById("10").orElse(ALL_ZONES.get(9));
+                return findById("10").orElse(ALL_ZONES.getFirst());
             }
             // Classement alphabétique selon le NOM de famille de l'auteur
             char firstChar = getNomFamilleLettre(auteur);
             if (firstChar >= 'S' && firstChar <= 'Z') {
-                return findById("3").orElse(ALL_ZONES.get(2)); // Mur droit S à Z
+                return findById("3C").orElse(ALL_ZONES.getFirst()); // Mur 3C (S à Z)
             } else {
-                return findById("1").orElse(ALL_ZONES.get(0)); // Étagère 1 A à P
+                return findById("1").orElse(ALL_ZONES.getFirst()); // Étagère 1 A à P
             }
         }
 
@@ -434,22 +522,22 @@ public class PlanBcdService {
             // Petits albums CP / Premières lectures
             if ("CP".equalsIgnoreCase(niveau) || "Maternelle".equalsIgnoreCase(niveau)) {
                 if (titre.contains("belles histoires") || titre.contains("crocoscope")) {
-                    return findById("10").orElse(ALL_ZONES.get(9));
+                    return findById("10").orElse(ALL_ZONES.getFirst());
                 }
-                return findById("9").orElse(ALL_ZONES.get(8)); // Bacs en bois fenêtres
+                return findById("9").orElse(ALL_ZONES.getFirst()); // Bacs en bois fenêtres
             }
             // Albums thématiques (Babar, Sorcières, Princes, Noël, Disney) -> Zone 8 (Biblio verte)
             if (titre.contains("babar") || titre.contains("martine") || titre.contains("sorcière") ||
                     titre.contains("sorciere") || titre.contains("princesse") || titre.contains("noël") ||
                     titre.contains("noel") || titre.contains("disney")) {
-                return findById("8").orElse(ALL_ZONES.get(7));
+                return findById("8").orElse(ALL_ZONES.getFirst());
             }
             // Grand linéaire alphabétique A à T -> Zone 6 (Îlot central gauche)
-            return findById("6").orElse(ALL_ZONES.get(5));
+            return findById("6").orElse(ALL_ZONES.getFirst());
         }
 
         // Défaut
-        return findById("5").orElse(ALL_ZONES.get(4));
+        return findById("5").orElse(ALL_ZONES.getFirst());
     }
 
     /**
@@ -468,5 +556,253 @@ public class PlanBcdService {
             if (!last.isEmpty()) return last.charAt(0);
         }
         return clean.charAt(0);
+    }
+
+    // =====================================================================
+    //  LOCALISATION PRÉCISE EN 3 ÉTAPES (MEUBLE -> CÔTÉ -> ÉTAGÈRE & ENDROIT)
+    // =====================================================================
+
+    /**
+     * Localisation spatiale complète d'un livre : meuble, côté par rapport au bureau PC,
+     * niveau d'étagère et position horizontale sur le rayon.
+     */
+    public record EmplacementLivre(
+            ZoneBcd zone,
+            String faceKey,
+            String faceName,
+            boolean visibleFromDesk,
+            String deskRelation,
+            int levels,
+            int tierIndex,
+            String tierName,
+            double slotRatio,
+            String slotLabel
+    ) {}
+
+    /**
+     * Calcule la localisation exacte en 3 étapes pour un livre réel du catalogue.
+     */
+    public EmplacementLivre determineEmplacementForLivre(Livre livre) {
+        ZoneBcd zone = determineZoneForLivre(livre);
+        if (livre == null || zone == null) {
+            return defaultEmplacementForZone(zone);
+        }
+
+        String id = zone.getId();
+        String genre = livre.getGenre() != null ? livre.getGenre().trim() : "";
+        String titre = livre.getTitre() != null ? livre.getTitre().toLowerCase(Locale.FRENCH) : "";
+        String auteur = livre.getAuteur() != null ? livre.getAuteur().trim() : "";
+        String dewey = livre.getDewey() != null ? livre.getDewey().trim() : "";
+        String theme = livre.getTheme() != null ? livre.getTheme().trim().toLowerCase(Locale.FRENCH) : "";
+        char authorInitial = getNomFamilleLettre(auteur);
+
+        return switch (id) {
+            case "1" -> {
+                boolean isConte = "Conte".equalsIgnoreCase(genre)
+                        || "Poésie / Théâtre".equalsIgnoreCase(genre)
+                        || theme.contains("conte")
+                        || titre.contains("conte")
+                        || titre.contains("poésie");
+                if (isConte) {
+                    double ratio = mapCharToRatio(authorInitial, 'A', 'Z');
+                    String posLbl = ratio < 0.38 ? "À gauche • Contes A–G"
+                            : (ratio > 0.65 ? "À droite • Contes P–Z" : "Au milieu • Contes H–O");
+                    yield new EmplacementLivre(
+                            zone, "gauche", "Face Gauche (Côté Bureau)",
+                            true, "👁️ Visible directement depuis votre écran PC",
+                            4, 3, "Rayon 3 (Haut du meuble)", ratio, posLbl);
+                } else {
+                    double ratio = mapCharToRatio(authorInitial, 'A', 'P');
+                    String posLbl = ratio < 0.38 ? "À gauche • Romans A–E"
+                            : (ratio > 0.65 ? "À droite • Romans L–P" : "Au milieu • Romans F–K");
+                    yield new EmplacementLivre(
+                            zone, "droite", "Face Droite (Côté Allée)",
+                            false, "🔄 Côté Allée centrale (Contourner le meuble)",
+                            4, 2, "Rayon 2 (Hauteur d'yeux)", ratio, posLbl);
+                }
+            }
+            case "2" -> {
+                char key = !titre.isEmpty() ? Character.toUpperCase(titre.charAt(0)) : authorInitial;
+                double ratio = mapCharToRatio(key, 'A', 'Z');
+                String posLbl = ratio < 0.38 ? "Bac gauche • Séries A–G"
+                        : (ratio > 0.65 ? "Bac droit • Séries Q–Z" : "Bac central • Séries H–P");
+                yield new EmplacementLivre(
+                        zone, "bac", "Bacs supérieurs BD",
+                        true, "👁️ Visible depuis le bureau (près du canapé vert)",
+                        2, 1, "Niveau 1 (Bac supérieur)", ratio, posLbl);
+            }
+            case "3A" -> new EmplacementLivre(
+                    zone, "mur", "Façade murale — Meuble 3A (Nord)",
+                    true, "👁️ Mur Est (1ère bibliothèque côté verrière)",
+                    4, 3, "Rayon 3 (Haut • Séries cultes)",
+                    0.45, "Meuble 3A • Séries Cultes & Grands Romans");
+            case "3B" -> new EmplacementLivre(
+                    zone, "mur", "Façade murale — Meuble 3B",
+                    true, "👁️ Mur Est (2e bibliothèque)",
+                    4, 2, "Rayon 2 (Collections Romans)",
+                    0.50, "Meuble 3B • Petits Romans & Collections");
+            case "3C" -> {
+                double ratio = mapCharToRatio(authorInitial, 'S', 'Z');
+                yield new EmplacementLivre(
+                        zone, "mur", "Façade murale — Meuble 3C",
+                        true, "👁️ Mur Est (3e bibliothèque)",
+                        4, 2, "Rayon 2 (Romans S–Z)",
+                        ratio, "Meuble 3C • Romans Auteurs S à Z");
+            }
+            case "3D" -> new EmplacementLivre(
+                    zone, "mur", "Façade murale — Meuble 3D",
+                    true, "👁️ Mur Est (4e bibliothèque)",
+                    4, 1, "Rayon 1 (Docs Société 300–399)",
+                    0.48, "Meuble 3D • Société & Vie pratique");
+            case "3E" -> new EmplacementLivre(
+                    zone, "mur", "Façade murale — Meuble 3E",
+                    true, "👁️ Mur Est (5e bibliothèque)",
+                    4, 1, "Rayon 1 (Docs Histoire 900–949)",
+                    0.50, "Meuble 3E • Histoire & Moyen Âge");
+            case "3F" -> new EmplacementLivre(
+                    zone, "mur", "Façade murale — Meuble 3F (Sud)",
+                    true, "👁️ Mur Est (6e bibliothèque côté fenêtres)",
+                    4, 1, "Rayon 1 (Docs Géo & Atlas 950–999)",
+                    0.52, "Meuble 3F • Géographie, Monde & Atlas");
+            case "4" -> {
+                boolean isRomanPres = "Roman".equalsIgnoreCase(genre)
+                        || titre.contains("chair de poule") || titre.contains("délire") || titre.contains("delire");
+                if (isRomanPres) {
+                    yield new EmplacementLivre(
+                            zone, "bas", "Face Arrière (Côté Bacs CP)",
+                            false, "🔄 Face Sud de l'îlot 4 (Contourner)",
+                            4, 1, "Rayon 1 (Présentoir Romans)",
+                            0.45, "Au milieu • Chair de poule & Sélections");
+                }
+                boolean isArts = dewey.startsWith("7") || theme.contains("sport") || theme.contains("art");
+                yield new EmplacementLivre(
+                        zone, "haut", "Face Avant (Côté Verrière)",
+                        true, "👁️ Visible en biais depuis le bureau",
+                        4, 2, "Rayon 2 (Sciences, Arts & Sports)",
+                        isArts ? 0.72 : 0.30,
+                        isArts ? "À droite • Arts & Sports 700" : "À gauche • Techniques & Santé 600");
+            }
+            case "6" -> {
+                if ("Revue / Magazine".equalsIgnoreCase(genre)) {
+                    yield new EmplacementLivre(
+                            zone, "bas", "Face Arrière (Côté Bacs CP)",
+                            false, "🔄 Face Sud de l'îlot 6 (vers les bacs CP)",
+                            4, 1, "Rayon 1 (Revues & Magazines)",
+                            0.62, "Tiers droit • Revues Jeunesse");
+                }
+                double ratio = mapCharToRatio(authorInitial, 'A', 'T');
+                String posLbl = ratio < 0.38 ? "Tiers gauche • Albums A–G"
+                        : (ratio > 0.65 ? "Tiers droit • Albums N–T" : "Au milieu • Albums H–M");
+                yield new EmplacementLivre(
+                        zone, "haut", "Face Avant (Côté Verrière)",
+                        true, "👁️ Visible directement depuis le bureau",
+                        4, 2, "Rayon 2 (Albums A–T)", ratio, posLbl);
+            }
+            case "8" -> {
+                boolean isAlbumCp = "Album".equalsIgnoreCase(genre)
+                        || titre.contains("sorci") || titre.contains("babar")
+                        || titre.contains("martine") || titre.contains("princesse")
+                        || titre.contains("noël") || titre.contains("noel") || titre.contains("disney");
+                if (isAlbumCp) {
+                    yield new EmplacementLivre(
+                            zone, "gauche", "Face Gauche (Côté Bureau)",
+                            true, "👁️ Visible directement depuis votre écran PC",
+                            4, 3, "Rayon 3 (Albums thèmes & CP)",
+                            0.65, "Milieu-droite • Albums thématiques & CP");
+                }
+                boolean isDino = titre.contains("dinosaure");
+                yield new EmplacementLivre(
+                        zone, "droite", "Face Droite (Côté Tapis)",
+                        false, "🔄 Côté Tapis bleu / Fenêtres (Contourner la biblio)",
+                        4, 2, "Rayon 2 (Sciences & Nature)",
+                        isDino ? 0.50 : 0.32,
+                        isDino ? "Au milieu • Dewey 567 Dinosaures" : "Tiers gauche • Sciences & Nature 500");
+            }
+            case "9" -> {
+                boolean isDocCp = "Documentaire".equalsIgnoreCase(genre);
+                yield new EmplacementLivre(
+                        zone, "haut", "Bac bois sous fenêtres",
+                        false, "🔄 Sous les grandes fenêtres (fond de salle)",
+                        1, 0, "Compartiments bas CP/CE1",
+                        isDocCp ? 0.72 : 0.28,
+                        isDocCp ? "Bac droit • Documentaires CP/CE1" : "Bac gauche • Premières lectures CP");
+            }
+            case "11" -> {
+                boolean isSurPlace = titre.contains("pop-up") || titre.contains("géant") || titre.contains("sur place");
+                if (isSurPlace) {
+                    yield new EmplacementLivre(
+                            zone, "gauche", "Face Gauche (Côté Table)",
+                            true, "👁️ Côté Table de tri / Bureau",
+                            4, 2, "Rayon 2 (Consultation sur place)",
+                            0.35, "À gauche • Beaux livres & Pop-up");
+                }
+                yield new EmplacementLivre(
+                        zone, "droite", "Face Droite (Côté Bac 10)",
+                        false, "🔄 Face tournée vers le bac 10",
+                        4, 2, "Rayon 2 (Nouveautés)",
+                        0.55, "Au milieu • Nouveautés à emprunter");
+            }
+            default -> defaultEmplacementForZone(zone);
+        };
+    }
+
+    /**
+     * Retourne un emplacement guidé par défaut lorsqu'on clique directement sur un meuble du plan.
+     */
+    public EmplacementLivre defaultEmplacementForZone(ZoneBcd zone) {
+        if (zone == null) {
+            zone = findById("1").orElse(ALL_ZONES.getFirst());
+        }
+        return switch (zone.getId()) {
+            case "1" -> new EmplacementLivre(zone, "droite", "Face Droite (Côté Allée)", false,
+                    "🔄 Côté Allée centrale (Contourner le meuble)", 4, 2, "Rayon 2 (Hauteur d'yeux)",
+                    0.28, "À gauche • Romans A–G");
+            case "2" -> new EmplacementLivre(zone, "bac", "Bacs supérieurs BD", true,
+                    "👁️ Visible depuis le bureau (près du canapé vert)", 2, 1, "Niveau 1 (Bac supérieur)",
+                    0.32, "Bac avant-gauche • Séries BD");
+            case "3A" -> new EmplacementLivre(zone, "mur", "Façade murale — Meuble 3A (Nord)", true,
+                    "👁️ Mur Est (1ère bibliothèque côté verrière)", 4, 3, "Rayon 3 (Haut)",
+                    0.45, "Meuble 3A • Séries cultes");
+            case "3B" -> new EmplacementLivre(zone, "mur", "Façade murale — Meuble 3B", true,
+                    "👁️ Mur Est (2e bibliothèque)", 4, 2, "Rayon 2",
+                    0.50, "Meuble 3B • Collections Romans");
+            case "3C" -> new EmplacementLivre(zone, "mur", "Façade murale — Meuble 3C", true,
+                    "👁️ Mur Est (3e bibliothèque)", 4, 2, "Rayon 2",
+                    0.50, "Meuble 3C • Romans S–Z");
+            case "3D" -> new EmplacementLivre(zone, "mur", "Façade murale — Meuble 3D", true,
+                    "👁️ Mur Est (4e bibliothèque)", 4, 1, "Rayon 1",
+                    0.50, "Meuble 3D • Docs Société 300");
+            case "3E" -> new EmplacementLivre(zone, "mur", "Façade murale — Meuble 3E", true,
+                    "👁️ Mur Est (5e bibliothèque)", 4, 1, "Rayon 1",
+                    0.50, "Meuble 3E • Docs Histoire 900");
+            case "3F" -> new EmplacementLivre(zone, "mur", "Façade murale — Meuble 3F (Sud)", true,
+                    "👁️ Mur Est (6e bibliothèque côté fenêtres)", 4, 1, "Rayon 1",
+                    0.50, "Meuble 3F • Docs Géo & Atlas");
+            case "4" -> new EmplacementLivre(zone, "haut", "Face Avant (Côté Verrière)", true,
+                    "👁️ Visible en biais depuis le bureau", 4, 2, "Rayon 2 (Sciences, Arts & Sports)",
+                    0.45, "Au milieu • Documentaires 600–700");
+            case "6" -> new EmplacementLivre(zone, "haut", "Face Avant (Côté Verrière)", true,
+                    "👁️ Visible directement depuis le bureau", 4, 2, "Rayon 2 (Albums A–T)",
+                    0.38, "Tiers gauche • Albums illustrés");
+            case "8" -> new EmplacementLivre(zone, "droite", "Face Droite (Côté Tapis)", false,
+                    "🔄 Côté Tapis bleu / Fenêtres (Contourner la biblio)", 4, 2, "Rayon 2 (Sciences & Nature)",
+                    0.50, "Au milieu • Dewey 567 Dinosaures");
+            case "9" -> new EmplacementLivre(zone, "haut", "Bac bois sous fenêtres", false,
+                    "🔄 Sous les grandes fenêtres (fond de salle)", 1, 0, "Compartiments bas CP/CE1",
+                    0.30, "Bac gauche • Premières lectures CP");
+            case "11" -> new EmplacementLivre(zone, "droite", "Face Droite (Côté Bac 10)", false,
+                    "🔄 Face tournée vers le bac 10", 4, 2, "Rayon 2 (Nouveautés)",
+                    0.50, "Au milieu • Nouveautés");
+            default -> new EmplacementLivre(zone, "bac", zone.getNomCourt(), true,
+                    "👁️ Zone centrale accessible depuis le bureau", 1, 0, "Bac principal",
+                    0.50, "Au centre du bac");
+        };
+    }
+
+    private static double mapCharToRatio(char ch, char minChar, char maxChar) {
+        char up = Character.toUpperCase(ch);
+        if (up <= minChar) return 0.16;
+        if (up >= maxChar) return 0.84;
+        return 0.16 + ((double) (up - minChar) / Math.max(1, maxChar - minChar)) * 0.68;
     }
 }

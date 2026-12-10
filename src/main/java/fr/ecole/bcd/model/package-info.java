@@ -1,5 +1,5 @@
 /**
- * Modèle de données métier pour la bibliothèque scolaire BCD Express.
+ * Modèle de données métier pour la bibliothèque scolaire BCD Albert Camus.
  * <p>
  * Regroupe les entités représentant les livres, exemplaires physiques, emprunteurs,
  * prêts, sessions de récolement et mallettes pédagogiques.

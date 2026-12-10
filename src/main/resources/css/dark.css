@@ -1223,3 +1223,30 @@
     -fx-background-color: #1E293B;
     -fx-border-color: #334155;
 }
+
+/* ── Adaptation petits moniteurs / PC portables (mode sombre) ── */
+.compact-ui .comptoir-header {
+    -fx-padding: 6px 12px;
+}
+
+.compact-ui .comptoir-brand-title {
+    -fx-font-size: 13.5px;
+}
+
+.compact-ui .comptoir-nav-btn {
+    -fx-padding: 5px 10px;
+    -fx-font-size: 12px;
+}
+
+.compact-ui .tab-content {
+    -fx-padding: 10px 14px;
+}
+
+.compact-ui .mockup-card,
+.compact-ui .detail-card {
+    -fx-padding: 10px 12px;
+}
+
+.compact-ui .screen-title {
+    -fx-font-size: 18px;
+}

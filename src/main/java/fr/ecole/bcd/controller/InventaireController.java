@@ -2,17 +2,13 @@ package fr.ecole.bcd.controller;
 
 import fr.ecole.bcd.MainApp;
 import fr.ecole.bcd.database.BoiteVerificationDao;
-import fr.ecole.bcd.database.EmpruntDao;
 import fr.ecole.bcd.database.ExemplaireDao;
 import fr.ecole.bcd.database.LivreDao;
-import fr.ecole.bcd.model.EtiquetteItem;
 import fr.ecole.bcd.model.Exemplaire;
 import fr.ecole.bcd.model.Exemplaire.Statut;
 import fr.ecole.bcd.model.Livre;
 import fr.ecole.bcd.model.LivreAVerifier;
-import fr.ecole.bcd.service.BarcodeService;
-import fr.ecole.bcd.service.BarcodeService.FormatPlanche;
-import fr.ecole.bcd.service.GoogleBooksService;
+import fr.ecole.bcd.service.CoverCacheService;
 import fr.ecole.bcd.service.LivreBatchImportService;
 import fr.ecole.bcd.service.LivreBatchImportService.BatchReport;
 import fr.ecole.bcd.service.LivreClassificationService;
@@ -20,13 +16,16 @@ import fr.ecole.bcd.service.LivreClassificationService.ClassificationResult;
 import fr.ecole.bcd.service.LivreMetadataService;
 import fr.ecole.bcd.service.LivreMetadataService.MetadataResult;
 import fr.ecole.bcd.service.InventaireSessionService;
+import fr.ecole.bcd.service.PlanBcdService;
+import fr.ecole.bcd.service.PlanBcdService.EmplacementLivre;
 import fr.ecole.bcd.service.RessourcePedagogiqueService;
-import fr.ecole.bcd.service.SoundService;
-import fr.ecole.bcd.view.AnimationHelper;
+import fr.ecole.bcd.service.SessionContext;
 import fr.ecole.bcd.view.BoiteVerificationDialogHelper;
+import fr.ecole.bcd.view.BookIntakeStudioDialog;
 import fr.ecole.bcd.view.DialogHelper;
 import fr.ecole.bcd.view.DouchetteDialogHelper;
-import fr.ecole.bcd.view.EtiquettesDialogHelper;
+import fr.ecole.bcd.view.IconHelper;
+import fr.ecole.bcd.view.IconHelper.Icon;
 import fr.ecole.bcd.view.RessourcesPedagogiquesDialog;
 
 import javafx.application.Platform;
@@ -54,8 +53,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
@@ -64,20 +61,12 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -92,8 +81,8 @@ public class InventaireController {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    /** Cache en mémoire des images de couverture pour affichage instantané sans re-téléchargement. */
-    private static final Map<String, Image> COVER_IMAGE_CACHE = new ConcurrentHashMap<>();
+    /** ISBN du livre actuellement affiché dans la fiche détaillée (évite les chevauchements asynchrones). */
+    private String activeDetailIsbn;
 
     // ── Composants FXML — Actions & Recherche ───────────────────────────
     @FXML private TextField searchField;
@@ -108,7 +97,9 @@ public class InventaireController {
     @FXML private Button btnAddLivre;
     @FXML private Button btnEditLivre;
     @FXML private Button btnDeleteLivre;
+    @FXML private Button btnLocateComptoir;
     @FXML private Button btnRessourcesLivre;
+    @FXML private Label lblEmplacementBcd;
     @FXML private Button btnModeDouchetteTop;
 
     // ── Barre d'actions groupées (Sélection multiple) ────────────────────
@@ -149,6 +140,7 @@ public class InventaireController {
     // ── Composants FXML — Fiche détaillée & Exemplaires (Droite) ────────
     @FXML private StackPane detailContainer;
     @FXML private VBox emptyDetailBox;
+    @FXML private Label emptyDetailIcon;
     @FXML private VBox detailContentBox;
     @FXML private StackPane coverBox;
     @FXML private ImageView imgCouverture;
@@ -183,8 +175,6 @@ public class InventaireController {
     // ── DAOs & Services ─────────────────────────────────────────────────
     private final LivreDao livreDao = new LivreDao();
     private final ExemplaireDao exemplaireDao = new ExemplaireDao();
-    private final EmpruntDao empruntDao = new EmpruntDao();
-    private final GoogleBooksService googleBooksService = new GoogleBooksService();
     private final LivreMetadataService metadataService = new LivreMetadataService();
     private final LivreBatchImportService batchImportService = new LivreBatchImportService();
     private final LivreClassificationService classificationService = new LivreClassificationService();
@@ -243,11 +233,34 @@ public class InventaireController {
         if (btnRessourcesLivre != null) btnRessourcesLivre.setDisable(true);
 
         // Chargement initial des données
+        configureVectorIcons();
         loadData();
         updateBoiteVerifBadge();
 
         // Vue par défaut : Grille moderne de cartes (comme dans la maquette)
         setViewGrid();
+    }
+
+    private void configureVectorIcons() {
+        IconHelper.applyIcon(btnAddLivre, Icon.PLUS_CIRCLE, 14);
+        IconHelper.applyIcon(btnImportCsv, Icon.DOWNLOAD, 14);
+        IconHelper.applyIcon(btnViewGrid, Icon.GRID, 13);
+        IconHelper.applyIcon(btnViewList, Icon.LIST, 13);
+        IconHelper.applyIcon(btnFilterZeroCopies, Icon.ALERT_TRIANGLE, 13, "#D97706");
+        IconHelper.applyIcon(btnResetFilters, Icon.REFRESH, 13);
+        IconHelper.applyIcon(btnSearchCover, Icon.SEARCH, 12);
+        IconHelper.applyIcon(btnEditLivre, Icon.EDIT, 12);
+        IconHelper.applyIcon(btnDeleteLivre, Icon.TRASH, 12);
+        IconHelper.applyIcon(btnLocateComptoir, Icon.MAP, 13);
+        IconHelper.applyIcon(btnRessourcesLivre, Icon.BOOKS, 13);
+        IconHelper.applyIcon(lblBatchCount, Icon.CHECK_SQUARE, 13, "#1E293B");
+        IconHelper.applyIcon(btnBatchLabels, Icon.TAG, 12);
+        IconHelper.applyIcon(btnBatchDelete, Icon.TRASH, 12, "#DC2626");
+        IconHelper.applyIcon(lblEmplacementBcd, Icon.MAP_PIN, 12, "#9A6700");
+        if (emptyDetailIcon != null) {
+            emptyDetailIcon.setText(null);
+            emptyDetailIcon.setGraphic(IconHelper.icon(Icon.BOOK_OPEN, 42, "#94A3B8"));
+        }
     }
 
     private void configureCoverBox() {
@@ -425,8 +438,9 @@ public class InventaireController {
             colCard.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue()));
             colCard.setCellFactory(col -> new TableCell<>() {
                 private final ImageView coverImg = new ImageView();
-                private final Label coverPlaceholder = new Label("📖");
+                private final Label coverPlaceholder = new Label();
                 private final StackPane thumbBox = new StackPane(coverPlaceholder, coverImg);
+                private String boundUrl = null;
 
                 private final Label titleLabel = new Label();
                 private final Label authorLabel = new Label();
@@ -460,6 +474,7 @@ public class InventaireController {
 
                     HBox.setHgrow(spacer, Priority.ALWAYS);
                     copiesLabel.getStyleClass().add("book-card-copies");
+                    IconHelper.applyIcon(copiesLabel, Icon.PACKAGE, 11, "#64748B");
                     niveauBadge.getStyleClass().add("book-card-niveau");
 
                     rightInfo.setAlignment(Pos.CENTER_LEFT);
@@ -473,17 +488,21 @@ public class InventaireController {
                 protected void updateItem(Livre livre, boolean empty) {
                     super.updateItem(livre, empty);
                     if (empty || livre == null) {
+                        boundUrl = null;
+                        coverImg.setImage(null);
                         setGraphic(null);
                         setText(null);
                     } else {
                         boolean nonRenseigne = fr.ecole.bcd.view.CoverHelper.isTitreNonRenseigne(livre.getTitre());
                         if (nonRenseigne) {
-                            titleLabel.setText("⚠️ " + livre.getTitre());
+                            titleLabel.setText(livre.getTitre());
                             titleLabel.setStyle("-fx-font-weight: 800; -fx-text-fill: #DC2626;");
-                            statusPill.setText("⚠️ Titre à renseigner !");
+                            statusPill.setText("Titre à renseigner !");
+                            IconHelper.applyIcon(statusPill, Icon.ALERT_TRIANGLE, 11, "#991B1B");
                             statusPill.setStyle("-fx-background-color: #FEE2E2; -fx-text-fill: #991B1B; -fx-font-weight: 800; -fx-border-color: #FCA5A5; -fx-border-radius: 999; -fx-background-radius: 999;");
                             card.setStyle("-fx-background-color: #FEF2F2; -fx-border-color: #F87171; -fx-border-width: 1.5; -fx-border-radius: 8; -fx-background-radius: 8;");
                         } else {
+                            statusPill.setGraphic(null);
                             titleLabel.setText(livre.getTitre());
                             titleLabel.setStyle("");
                             card.setStyle("");
@@ -508,32 +527,36 @@ public class InventaireController {
                         }
                         authorLabel.setText(livre.getAuteur() != null && !livre.getAuteur().isBlank() ? livre.getAuteur() : "Auteur non renseigné");
 
-                        copiesLabel.setText("📦 " + livre.getNbExemplaires() + " ex.");
+                        copiesLabel.setText(livre.getNbExemplaires() + " ex.");
                         niveauBadge.setText(livre.getNiveau() != null && !livre.getNiveau().isBlank() ? livre.getNiveau() : "Cycle 2");
 
-                        // Couverture vérifiée
-                        Image cached = null;
-                        if (livre.getCouvertureUrl() != null && !livre.getCouvertureUrl().isBlank()) {
-                            cached = COVER_IMAGE_CACHE.get(livre.getCouvertureUrl());
-                            if (cached == null) {
-                                try {
-                                    cached = new Image(livre.getCouvertureUrl(), 56, 76, true, true, true);
-                                    COVER_IMAGE_CACHE.put(livre.getCouvertureUrl(), cached);
-                                } catch (Exception ignored) {}
-                            }
-                        }
+                        // Couverture vérifiée (toujours afficher la couverture stylisée en attente / repli)
+                        Node styledCover = fr.ecole.bcd.view.CoverHelper.createStyledCover(livre, 56, 76);
+                        coverImg.setImage(null);
+                        coverImg.setVisible(false);
+                        coverPlaceholder.setVisible(false);
+                        thumbBox.getChildren().setAll(styledCover);
 
-                        thumbBox.getChildren().removeIf(n -> n != coverPlaceholder && n != coverImg);
-                        if (cached != null && !cached.isError()) {
-                            coverImg.setImage(cached);
-                            coverImg.setVisible(true);
-                            coverPlaceholder.setVisible(false);
+                        String url = livre.getCouvertureUrl();
+                        if (url != null && !url.isBlank()) {
+                            String cleanUrl = url.trim();
+                            boundUrl = cleanUrl;
+                            Image ready = CoverCacheService.getCachedIfReady(cleanUrl);
+                            if (ready != null) {
+                                coverImg.setImage(ready);
+                                coverImg.setVisible(true);
+                                thumbBox.getChildren().setAll(coverImg);
+                            } else {
+                                CoverCacheService.loadCover(cleanUrl, img -> {
+                                    if (cleanUrl.equals(boundUrl) && getItem() == livre) {
+                                        coverImg.setImage(img);
+                                        coverImg.setVisible(true);
+                                        thumbBox.getChildren().setAll(coverImg);
+                                    }
+                                }, () -> {});
+                            }
                         } else {
-                            coverImg.setImage(null);
-                            coverImg.setVisible(false);
-                            coverPlaceholder.setVisible(false);
-                            Node styledCover = fr.ecole.bcd.view.CoverHelper.createStyledCover(livre, 56, 76);
-                            thumbBox.getChildren().add(styledCover);
+                            boundUrl = null;
                         }
 
                         setGraphic(card);
@@ -825,6 +848,12 @@ public class InventaireController {
 
     public void loadData() {
         try {
+            boolean teacherMode = SessionContext.isTeacherMode();
+            if (btnImportCsv != null) {
+                btnImportCsv.setVisible(!teacherMode);
+                btnImportCsv.setManaged(!teacherMode);
+            }
+
             List<Livre> livres = livreDao.findAllWithCounts();
             Livre currentSelected = livreTableView.getSelectionModel().getSelectedItem();
             String selectedIsbn = currentSelected != null ? currentSelected.getIsbn() : null;
@@ -860,6 +889,21 @@ public class InventaireController {
         if (searchField != null) {
             searchField.setText(query != null ? query : "");
         }
+    }
+
+    /**
+     * Reçoit un code scanné depuis la Douchette Téléphone Wi-Fi sans quitter « Les Livres ».
+     */
+    public void handleExternalScan(String code) {
+        if (code == null || code.isBlank() || searchField == null) return;
+        String clean = code.trim();
+        Runnable apply = () -> {
+            searchField.setText(clean);
+            searchField.requestFocus();
+            searchField.positionCaret(clean.length());
+        };
+        if (Platform.isFxApplicationThread()) apply.run();
+        else Platform.runLater(apply);
     }
 
     private void applyFilter(String query) {
@@ -1085,12 +1129,15 @@ public class InventaireController {
 
     private void showLivreDetail(Livre livre) {
         if (livre == null) {
+            activeDetailIsbn = null;
             emptyDetailBox.setVisible(true);
             detailContentBox.setVisible(false);
             btnEditLivre.setDisable(true);
             btnDeleteLivre.setDisable(true);
             if (btnSearchCover != null) btnSearchCover.setDisable(true);
+            if (btnLocateComptoir != null) btnLocateComptoir.setDisable(true);
             if (btnRessourcesLivre != null) btnRessourcesLivre.setDisable(true);
+            if (lblEmplacementBcd != null) lblEmplacementBcd.setText("📍 –");
             if (boxBadges != null) {
                 boxBadges.setVisible(false);
                 boxBadges.setManaged(false);
@@ -1113,9 +1160,18 @@ public class InventaireController {
         btnEditLivre.setDisable(false);
         btnDeleteLivre.setDisable(false);
         if (btnSearchCover != null) btnSearchCover.setDisable(false);
+        if (btnLocateComptoir != null) btnLocateComptoir.setDisable(false);
         if (btnRessourcesLivre != null) {
             btnRessourcesLivre.setDisable(false);
             updateRessourcesButton(livre);
+        }
+        if (lblEmplacementBcd != null) {
+            EmplacementLivre emp = new PlanBcdService().determineEmplacementForLivre(livre);
+            if (emp != null && emp.zone() != null) {
+                lblEmplacementBcd.setText("Zone " + emp.zone().getDisplayCode() + " • " + emp.faceName() + " • " + emp.tierName());
+            } else {
+                lblEmplacementBcd.setText("À classer");
+            }
         }
 
         // Métadonnées
@@ -1221,67 +1277,35 @@ public class InventaireController {
             }
         }
 
-        // Couverture avec cache mémoire, indicateur de chargement et fausse couverture stylisée Apple Books
+        // Couverture avec cache mémoire + disque, fallback immédiat stylisé
+        activeDetailIsbn = livre.getIsbn();
         coverBox.getChildren().removeIf(n -> n != imgCouverture && n != lblNoCover && n != coverProgress);
         lblNoCover.setVisible(false);
+        imgCouverture.setImage(null);
+        imgCouverture.setVisible(false);
+        coverBox.getChildren().add(0, fr.ecole.bcd.view.CoverHelper.createStyledCover(livre, 88, 120));
+        if (coverProgress != null) coverProgress.setVisible(false);
 
         String url = livre.getCouvertureUrl();
         if (url != null && !url.isBlank()) {
-            Image cached = COVER_IMAGE_CACHE.get(url);
-            if (cached != null) {
-                if (cached.isError()) {
-                    imgCouverture.setImage(null);
-                    imgCouverture.setVisible(false);
-                    coverBox.getChildren().add(0, fr.ecole.bcd.view.CoverHelper.createStyledCover(livre, 88, 120));
-                    if (coverProgress != null) coverProgress.setVisible(false);
-                } else {
-                    imgCouverture.setImage(cached);
-                    imgCouverture.setVisible(true);
-                    if (coverProgress != null) coverProgress.setVisible(false);
-                }
+            String cleanUrl = url.trim();
+            Image ready = CoverCacheService.getCachedIfReady(cleanUrl);
+            if (ready != null) {
+                coverBox.getChildren().removeIf(n -> n != imgCouverture && n != lblNoCover && n != coverProgress);
+                imgCouverture.setImage(ready);
+                imgCouverture.setVisible(true);
             } else {
-                imgCouverture.setImage(null);
-                imgCouverture.setVisible(false);
-                if (coverProgress != null) coverProgress.setVisible(true);
-
-                try {
-                    Image img = new Image(url, true); // chargement asynchrone
-                    img.errorProperty().addListener((obs, oldVal, hasError) -> {
-                        if (hasError) {
-                            Platform.runLater(() -> {
-                                COVER_IMAGE_CACHE.put(url, img);
-                                imgCouverture.setImage(null);
-                                imgCouverture.setVisible(false);
-                                coverBox.getChildren().removeIf(n -> n != imgCouverture && n != lblNoCover && n != coverProgress);
-                                coverBox.getChildren().add(0, fr.ecole.bcd.view.CoverHelper.createStyledCover(livre, 88, 120));
-                                if (coverProgress != null) coverProgress.setVisible(false);
-                            });
-                        }
-                    });
-                    img.progressProperty().addListener((obs, oldVal, progress) -> {
-                        if (progress.doubleValue() >= 1.0 && !img.isError()) {
-                            COVER_IMAGE_CACHE.put(url, img);
-                            Platform.runLater(() -> {
-                                coverBox.getChildren().removeIf(n -> n != imgCouverture && n != lblNoCover && n != coverProgress);
-                                imgCouverture.setImage(img);
-                                imgCouverture.setVisible(true);
-                                if (coverProgress != null) coverProgress.setVisible(false);
-                            });
-                        }
-                    });
-                    imgCouverture.setImage(img);
-                } catch (Exception e) {
-                    imgCouverture.setImage(null);
-                    imgCouverture.setVisible(false);
-                    coverBox.getChildren().add(0, fr.ecole.bcd.view.CoverHelper.createStyledCover(livre, 88, 120));
+                CoverCacheService.loadCover(cleanUrl, img -> {
+                    if (Objects.equals(livre.getIsbn(), activeDetailIsbn)) {
+                        coverBox.getChildren().removeIf(n -> n != imgCouverture && n != lblNoCover && n != coverProgress);
+                        imgCouverture.setImage(img);
+                        imgCouverture.setVisible(true);
+                        if (coverProgress != null) coverProgress.setVisible(false);
+                    }
+                }, () -> {
                     if (coverProgress != null) coverProgress.setVisible(false);
-                }
+                });
             }
-        } else {
-            imgCouverture.setImage(null);
-            imgCouverture.setVisible(false);
-            coverBox.getChildren().add(0, fr.ecole.bcd.view.CoverHelper.createStyledCover(livre, 88, 120));
-            if (coverProgress != null) coverProgress.setVisible(false);
         }
 
         // Charger les exemplaires physiques
@@ -1735,10 +1759,22 @@ public class InventaireController {
         if (btnRessourcesLivre == null || livre == null) return;
         try {
             int count = ressourcePedagogiqueService.compterRessourcesParIsbn(livre.getIsbn());
-            btnRessourcesLivre.setText("📚 Ressources pédagogiques" + (count > 0 ? " (" + count + ")" : ""));
+            btnRessourcesLivre.setText("Ressources pédagogiques" + (count > 0 ? " (" + count + ")" : ""));
         } catch (Exception ignored) {
-            btnRessourcesLivre.setText("📚 Ressources pédagogiques");
+            btnRessourcesLivre.setText("Ressources pédagogiques");
         }
+    }
+
+    @FXML
+    private void handleOpenIntakeStudio() {
+        BookIntakeStudioDialog.show(this::loadData);
+    }
+
+    @FXML
+    private void handleLocateInComptoir() {
+        Livre selected = livreTableView.getSelectionModel().getSelectedItem();
+        if (selected == null) return;
+        MainApp.locateBookInComptoir(selected);
     }
 
     @FXML
@@ -2255,7 +2291,9 @@ public class InventaireController {
                     } catch (SQLException ex) {
                         showError("Erreur d'enregistrement", "Impossible de mettre à jour la couverture : " + ex.getMessage());
                     }
-                    COVER_IMAGE_CACHE.remove(verifiedCover);
+                    CoverCacheService.invalidate(verifiedCover);
+                } else {
+                    CoverCacheService.invalidate(selected.getCouvertureUrl());
                 }
                 showLivreDetail(selected);
                 updateStatus("✅ Couverture vérifiée active pour '" + selected.getTitre() + "'.");
@@ -2359,6 +2397,8 @@ public class InventaireController {
 
                         if (betterCover != null && !betterCover.isBlank()
                                 && !betterCover.equals(currentCover)) {
+                            CoverCacheService.invalidate(currentCover);
+                            CoverCacheService.invalidate(betterCover);
                             livre.setCouvertureUrl(betterCover);
                             livreDao.update(livre);
                             updated++;
@@ -2661,13 +2701,13 @@ public class InventaireController {
             boxBatchActions.setVisible(true);
             boxBatchActions.setManaged(true);
             if (lblBatchCount != null) {
-                lblBatchCount.setText("☑️ " + count + " livres sélectionnés");
+                lblBatchCount.setText(count + " livres sélectionnés");
             }
             if (btnBatchLabels != null) {
-                btnBatchLabels.setText("🏷️ Étiquettes (" + count + ")");
+                btnBatchLabels.setText("Étiquettes (" + count + ")");
             }
             if (btnBatchDelete != null) {
-                btnBatchDelete.setText("🗑️ Supprimer les " + count + " livres");
+                btnBatchDelete.setText("Supprimer les " + count + " livres");
             }
         } else {
             boxBatchActions.setVisible(false);

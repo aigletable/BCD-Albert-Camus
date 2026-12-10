@@ -11,23 +11,20 @@ import fr.ecole.bcd.model.Mallette;
 import fr.ecole.bcd.model.MalletteItem;
 import fr.ecole.bcd.model.RessourcePedagogique;
 import fr.ecole.bcd.model.Utilisateur;
+import fr.ecole.bcd.service.CoverCacheService;
 import fr.ecole.bcd.service.EmpruntService.RegleMetierException;
 import fr.ecole.bcd.service.LivreClassificationService;
-import fr.ecole.bcd.service.LivreMetadataService;
 import fr.ecole.bcd.service.MalletteService;
 import fr.ecole.bcd.service.RessourcePedagogiqueService;
 import fr.ecole.bcd.service.SoundService;
 import fr.ecole.bcd.view.AnimationHelper;
 import fr.ecole.bcd.view.CoverHelper;
-import fr.ecole.bcd.view.DialogHelper;
 import fr.ecole.bcd.view.RessourcesPedagogiquesDialog;
 
 import java.io.File;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -45,7 +42,7 @@ import javafx.scene.layout.*;
 import javafx.scene.shape.Rectangle;
 
 /**
- * Contrôleur de l'onglet Mallettes Pédagogiques & Thématiques (BCD Express).
+ * Contrôleur de l'onglet Mallettes Pédagogiques & Thématiques (BCD Albert Camus).
  * Refonte graphique moderne alignée sur la maquette :
  * - Pilules de synthèse KPI compactes (disponibles, en prêt, livres)
  * - Liste latérale de cartes avec bordure d'accent colorée et bouton de prêt rapide
@@ -61,9 +58,6 @@ public class MallettesController {
     private final UtilisateurDao utilisateurDao = new UtilisateurDao();
     private final LivreDao livreDao = new LivreDao();
     private final RessourcePedagogiqueService ressourceService = new RessourcePedagogiqueService();
-
-    // ── Cache des images de couvertures réelles ─────────────────────────
-    private static final Map<String, Image> COVER_IMAGE_CACHE = new ConcurrentHashMap<>();
 
     // ── Modèles de données observables ─────────────────────────────────
     private final ObservableList<Mallette> masterMallettes = FXCollections.observableArrayList();
@@ -929,31 +923,24 @@ public class MallettesController {
 
         String url = livre.getCouvertureUrl();
         if (url != null && !url.isBlank()) {
-            Image cached = COVER_IMAGE_CACHE.get(url);
-            if (cached != null && !cached.isError()) {
-                ImageView iv = new ImageView(cached);
+            String cleanUrl = url.trim();
+            Image ready = CoverCacheService.getCachedIfReady(cleanUrl);
+            if (ready != null) {
+                ImageView iv = new ImageView(ready);
                 iv.setFitWidth(100);
                 iv.setFitHeight(135);
                 iv.setPreserveRatio(true);
                 iv.setSmooth(true);
                 coverBox.getChildren().setAll(iv);
             } else {
-                try {
-                    Image img = new Image(url, true);
-                    img.progressProperty().addListener((obs, oldV, p) -> {
-                        if (p.doubleValue() >= 1.0 && !img.isError()) {
-                            COVER_IMAGE_CACHE.put(url, img);
-                            Platform.runLater(() -> {
-                                ImageView iv = new ImageView(img);
-                                iv.setFitWidth(100);
-                                iv.setFitHeight(135);
-                                iv.setPreserveRatio(true);
-                                iv.setSmooth(true);
-                                coverBox.getChildren().setAll(iv);
-                            });
-                        }
-                    });
-                } catch (Exception ignored) {}
+                CoverCacheService.loadCover(cleanUrl, img -> {
+                    ImageView iv = new ImageView(img);
+                    iv.setFitWidth(100);
+                    iv.setFitHeight(135);
+                    iv.setPreserveRatio(true);
+                    iv.setSmooth(true);
+                    coverBox.getChildren().setAll(iv);
+                }, () -> {});
             }
         }
 
@@ -1093,35 +1080,26 @@ public class MallettesController {
 
         String url = (livre != null) ? livre.getCouvertureUrl() : null;
         if (url != null && !url.isBlank()) {
-            Image cached = COVER_IMAGE_CACHE.get(url);
-            if (cached != null) {
-                if (!cached.isError()) {
-                    ImageView iv = new ImageView(cached);
-                    iv.setFitWidth(88);
-                    iv.setFitHeight(120);
-                    iv.setPreserveRatio(true);
-                    iv.setSmooth(true);
-                    previewCoverBox.getChildren().setAll(iv);
-                }
+            String cleanUrl = url.trim();
+            Image ready = CoverCacheService.getCachedIfReady(cleanUrl);
+            if (ready != null) {
+                ImageView iv = new ImageView(ready);
+                iv.setFitWidth(88);
+                iv.setFitHeight(120);
+                iv.setPreserveRatio(true);
+                iv.setSmooth(true);
+                previewCoverBox.getChildren().setAll(iv);
             } else {
-                try {
-                    Image img = new Image(url, true);
-                    img.progressProperty().addListener((obs, oldV, progress) -> {
-                        if (progress.doubleValue() >= 1.0 && !img.isError()) {
-                            COVER_IMAGE_CACHE.put(url, img);
-                            Platform.runLater(() -> {
-                                if (selectedBookItem != null && livre != null && livre.getIsbn().equals(selectedBookItem.getIsbn())) {
-                                    ImageView iv = new ImageView(img);
-                                    iv.setFitWidth(88);
-                                    iv.setFitHeight(120);
-                                    iv.setPreserveRatio(true);
-                                    iv.setSmooth(true);
-                                    previewCoverBox.getChildren().setAll(iv);
-                                }
-                            });
-                        }
-                    });
-                } catch (Exception ignored) {}
+                CoverCacheService.loadCover(cleanUrl, img -> {
+                    if (selectedBookItem != null && livre != null && livre.getIsbn().equals(selectedBookItem.getIsbn())) {
+                        ImageView iv = new ImageView(img);
+                        iv.setFitWidth(88);
+                        iv.setFitHeight(120);
+                        iv.setPreserveRatio(true);
+                        iv.setSmooth(true);
+                        previewCoverBox.getChildren().setAll(iv);
+                    }
+                }, () -> {});
             }
         }
     }
@@ -1364,6 +1342,28 @@ public class MallettesController {
     // =====================================================================
     //  Actions : Ajout de Livres & Prêt / Retour
     // =====================================================================
+
+    /**
+     * Reçoit un code scanné depuis la Douchette Téléphone Wi-Fi en restant sur l'onglet Mallettes.
+     */
+    public void handleExternalScan(String code) {
+        if (code == null || code.isBlank()) return;
+        String clean = code.trim();
+        Runnable apply = () -> {
+            if (selectedMallette != null && tfAddLivre != null && tfAddLivre.isVisible() && !tfAddLivre.isDisabled()) {
+                tfAddLivre.setText(clean);
+                tfAddLivre.requestFocus();
+                tfAddLivre.positionCaret(clean.length());
+                handleAddLivre();
+            } else if (searchField != null) {
+                searchField.setText(clean);
+                searchField.requestFocus();
+                searchField.positionCaret(clean.length());
+            }
+        };
+        if (Platform.isFxApplicationThread()) apply.run();
+        else Platform.runLater(apply);
+    }
 
     @FXML
     public void handleResetFilters() {

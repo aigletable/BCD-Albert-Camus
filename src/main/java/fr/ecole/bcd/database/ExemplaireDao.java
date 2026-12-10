@@ -15,7 +15,7 @@ import java.util.List;
  * Objet d'accès aux données (DAO) pour la table relationnelle {@code exemplaires}.
  *
  * <p>Cette classe gère le cycle de vie de chaque copie physique d'ouvrage au sein de la bibliothèque
- * BCD Express. Chaque exemplaire est identifié par un numéro technique unique (identifiant auto-incrémenté)
+ * BCD Albert Camus. Chaque exemplaire est identifié par un numéro technique unique (identifiant auto-incrémenté)
  * et rattaché à une fiche bibliographique ({@code isbn}).</p>
  *
  * <h3>Fonctionnalités couvertes :</h3>

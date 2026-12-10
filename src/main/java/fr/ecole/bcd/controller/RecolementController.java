@@ -1,8 +1,6 @@
 package fr.ecole.bcd.controller;
 
 import fr.ecole.bcd.MainApp;
-import fr.ecole.bcd.database.DatabaseManager;
-import fr.ecole.bcd.database.EmpruntDao;
 import fr.ecole.bcd.database.ExemplaireDao;
 import fr.ecole.bcd.database.LivreDao;
 import fr.ecole.bcd.model.Exemplaire;
@@ -28,7 +26,6 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.input.Clipboard;
@@ -116,7 +113,6 @@ public class RecolementController {
 
     // ── DAOs & Services ─────────────────────────────────────────────────
     private final ExemplaireDao exemplaireDao = new ExemplaireDao();
-    private final EmpruntDao empruntDao = new EmpruntDao();
     private final EmpruntService empruntService = new EmpruntService();
     private final LivreDao livreDao = new LivreDao();
     private final InventaireSessionService sessionService = new InventaireSessionService();
@@ -585,6 +581,22 @@ public class RecolementController {
     // =====================================================================
     //  Scan Douchette & Rapprochement physique
     // =====================================================================
+
+    /**
+     * Reçoit un code scanné depuis la Douchette Téléphone Wi-Fi pour le récolement actif.
+     */
+    public void handleExternalScan(String code) {
+        if (code == null || code.isBlank() || scanField == null) return;
+        String clean = code.trim();
+        Runnable apply = () -> {
+            scanField.setText(clean);
+            scanField.requestFocus();
+            scanField.positionCaret(clean.length());
+            handleScanSubmit();
+        };
+        if (Platform.isFxApplicationThread()) apply.run();
+        else Platform.runLater(apply);
+    }
 
     @FXML
     private void handleScanSubmit() {

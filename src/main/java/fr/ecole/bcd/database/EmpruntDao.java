@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Objet d'accès aux données (DAO) pour la gestion de la table relationnelle {@code emprunts}.
  *
- * <p>Cette classe constitue le cœur fonctionnel du prêt/retour de la bibliothèque BCD Express.
+ * <p>Cette classe constitue le cœur fonctionnel du prêt/retour de la bibliothèque BCD Albert Camus.
  * Elle centralise :</p>
  * <ul>
  *   <li>La formalisation des emprunts réguliers (durée par défaut de 7 jours) et des prêts enseignants (durées personnalisées).</li>
@@ -247,6 +247,26 @@ public class EmpruntDao {
         try (java.sql.Statement st = DatabaseManager.getConnection().createStatement();
              ResultSet rs = st.executeQuery(sql)) {
             return rs.getInt(1);
+        }
+    }
+
+    /**
+     * Dénombre le nombre d'emprunts actuellement actifs pour une classe donnée.
+     *
+     * @param classe le libellé de la classe (ex. {@code CM1-A})
+     * @return le nombre d'emprunts en cours pour cette classe
+     * @throws SQLException en cas de problème de lecture
+     */
+    public int countEnCoursByClasse(String classe) throws SQLException {
+        if (classe == null || classe.isBlank()) return 0;
+        String sql = "SELECT COUNT(*) FROM emprunts e "
+                   + "JOIN utilisateurs u ON e.utilisateur_numero = u.numero "
+                   + "WHERE e.date_rendu IS NULL AND LOWER(TRIM(u.classe)) = LOWER(TRIM(?))";
+        try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
+            ps.setString(1, classe.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
         }
     }
 

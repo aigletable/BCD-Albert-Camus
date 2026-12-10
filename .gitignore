@@ -1,9 +1,11 @@
 target/
 *.class
 .DS_Store
+*.db
 *.db-shm
 *.db-wal
 backups/
+covers/
 documents_bcd/
 dependency-reduced-pom.xml
 

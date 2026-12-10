@@ -14,6 +14,7 @@ import fr.ecole.bcd.service.BilanExportService.PanierLivreItem;
 import fr.ecole.bcd.service.EmpruntService;
 import fr.ecole.bcd.service.EmpruntService.RegleMetierException;
 import fr.ecole.bcd.service.LivreMetadataService;
+import fr.ecole.bcd.service.SessionContext;
 import fr.ecole.bcd.service.SoundService;
 import fr.ecole.bcd.view.AnimationHelper;
 import fr.ecole.bcd.view.DialogHelper;
@@ -29,7 +30,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.*;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -288,13 +288,27 @@ public class PretsController {
     public void loadData() {
         try {
             List<Emprunt> enCours = empruntService.getEmpruntsEnCoursWithDetails();
+            if (SessionContext.isTeacherMode()) {
+                enCours = enCours.stream()
+                        .filter(e -> SessionContext.matchesActiveClass(e.getUtilisateurClasse()))
+                        .toList();
+            }
             masterEmprunts.setAll(enCours);
 
-            // Charger les classes pour le filtre
-            List<String> classes = utilisateurDao.findAllClasses();
+            // Charger les classes pour le filtre (verrouillé sur la classe en mode enseignant)
             classeFilter.getItems().clear();
-            classeFilter.getItems().add(null); // Option "Toutes les classes"
-            classeFilter.getItems().addAll(classes);
+            if (SessionContext.isTeacherMode()) {
+                String activeCls = SessionContext.getActiveClass();
+                classeFilter.getItems().add(activeCls);
+                classeFilter.setValue(activeCls);
+                classeFilter.setDisable(true);
+            } else {
+                classeFilter.setDisable(false);
+                List<String> classes = utilisateurDao.findAllClasses();
+                classeFilter.getItems().add(null); // Option "Toutes les classes"
+                classeFilter.getItems().addAll(classes);
+                classeFilter.setValue(null);
+            }
 
             updateCounters();
 
@@ -376,6 +390,23 @@ public class PretsController {
                 statChips.setStyle("-fx-text-fill: #16A34A; -fx-font-weight: bold;");
             }
         }
+    }
+
+    public void openPretPanier() {
+        handlePretPanier();
+    }
+
+    public void openBilanActivite() {
+        handleBilanActivite();
+    }
+
+    public void openExportRetards() {
+        loadData();
+        handleExportRetards();
+    }
+
+    public void openNewEmprunt() {
+        handleNewEmprunt();
     }
 
     @FXML
@@ -478,7 +509,10 @@ public class PretsController {
         chooser.setInitialFileName("retards_bcd_" + LocalDate.now() + ".csv");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Fichier CSV (*.csv)", "*.csv"));
 
-        File file = chooser.showSaveDialog(pretsTableView.getScene().getWindow());
+        File file = chooser.showSaveDialog(
+                pretsTableView != null && pretsTableView.getScene() != null
+                        ? pretsTableView.getScene().getWindow()
+                        : MainApp.getPrimaryStage());
         if (file == null) return;
 
         try (FileWriter writer = new FileWriter(file, StandardCharsets.UTF_8)) {
@@ -574,10 +608,17 @@ public class PretsController {
 
         ComboBox<String> cbClasseFilter = new ComboBox<>();
         cbClasseFilter.setPromptText("Toutes classes");
-        cbClasseFilter.getItems().add(null);
-        try {
-            cbClasseFilter.getItems().addAll(utilisateurDao.findAllClasses());
-        } catch (SQLException ignored) {}
+        if (SessionContext.isTeacherMode()) {
+            String activeCls = SessionContext.getActiveClass();
+            cbClasseFilter.getItems().add(activeCls);
+            cbClasseFilter.setValue(activeCls);
+            cbClasseFilter.setDisable(true);
+        } else {
+            cbClasseFilter.getItems().add(null);
+            try {
+                cbClasseFilter.getItems().addAll(utilisateurDao.findAllClasses());
+            } catch (SQLException ignored) {}
+        }
         cbClasseFilter.setCellFactory(lv -> new ListCell<>() {
             @Override
             protected void updateItem(String item, boolean empty) {
@@ -596,10 +637,17 @@ public class PretsController {
         HBox searchRow = new HBox(8, tfSearchUser, cbClasseFilter);
         searchRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Liste des utilisateurs
+        // Liste des utilisateurs (restreinte aux élèves de la classe en mode enseignant)
         ObservableList<Utilisateur> allUsers = FXCollections.observableArrayList();
         try {
-            allUsers.addAll(utilisateurDao.findAll());
+            List<Utilisateur> loadedUsers = utilisateurDao.findAll();
+            if (SessionContext.isTeacherMode()) {
+                loadedUsers = loadedUsers.stream()
+                        .filter(u -> u.getTypeCompte() == Utilisateur.TypeCompte.ELEVE
+                                && SessionContext.matchesActiveClass(u.getClasse()))
+                        .toList();
+            }
+            allUsers.addAll(loadedUsers);
         } catch (SQLException e) {
             showError("Erreur", "Impossible de charger les utilisateurs : " + e.getMessage());
         }

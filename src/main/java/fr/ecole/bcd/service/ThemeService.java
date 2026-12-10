@@ -2,8 +2,8 @@ package fr.ecole.bcd.service;
 
 import atlantafx.base.theme.CupertinoDark;
 import atlantafx.base.theme.CupertinoLight;
-import atlantafx.base.theme.PrimerDark;
-import atlantafx.base.theme.PrimerLight;
+import fr.ecole.bcd.view.IconHelper;
+import fr.ecole.bcd.view.IconHelper.Icon;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -13,7 +13,7 @@ import java.util.prefs.Preferences;
 
 /**
  * Service de gestion du thème visuel (Mode Jour / Mode Nuit) et des styles d'interface
- * (Cupertino Moderne Apple &harr; Primer Classique d'origine) pour BCD Express.
+ * (Cupertino Moderne Apple &harr; Primer Classique d'origine) pour BCD Albert Camus.
  *
  * <p>Ce service offre une **porte de sortie immédiate** permettant à tout moment
  * de basculer entre le nouveau design moderne et le design classique d'origine.</p>
@@ -25,11 +25,10 @@ import java.util.prefs.Preferences;
 public final class ThemeService {
 
     /**
-     * Presets graphiques disponibles dans BCD Express.
+     * Presets graphiques disponibles dans BCD Albert Camus.
      */
     public enum ThemePreset {
-        CUPERTINO("🍏 Cupertino (Moderne Apple)", "/css/app.css", "/css/dark.css"),
-        PRIMER_CLASSIQUE("🏛️ Primer (Design Classique)", "/css/app-classic.css", "/css/dark-classic.css");
+        COMPTOIR("🌿 Le Comptoir (Chaleureux)", "/css/comptoir.css", "/css/dark.css");
 
         private final String label;
         private final String lightCss;
@@ -55,12 +54,11 @@ public final class ThemeService {
     }
 
     private static final String PREF_KEY_DARK = "dark_mode_active";
-    private static final String PREF_KEY_PRESET = "theme_preset_selected";
 
     private static final Preferences PREFS = Preferences.userNodeForPackage(ThemeService.class);
 
     private static boolean darkMode = PREFS.getBoolean(PREF_KEY_DARK, false);
-    private static ThemePreset currentPreset = ThemePreset.CUPERTINO;
+    private static final ThemePreset currentPreset = ThemePreset.COMPTOIR;
 
     private ThemeService() {
         // Classe utilitaire
@@ -87,22 +85,6 @@ public final class ThemeService {
     }
 
     /**
-     * Change le preset graphique (ex: Cupertino &harr; Primer classique) et applique les styles instantanément.
-     *
-     * @param preset    le nouveau preset
-     * @param scene     la scène principale
-     * @param toggleBtn le bouton de bascule jour/nuit
-     */
-    public static void setPreset(ThemePreset preset, Scene scene, Button toggleBtn) {
-        if (preset == null) return;
-        currentPreset = preset;
-        try {
-            PREFS.put(PREF_KEY_PRESET, preset.name());
-        } catch (Exception ignored) {}
-        applyTheme(scene, toggleBtn);
-    }
-
-    /**
      * Applique les styles CSS et le UserAgentStylesheet appropriés sur la scène.
      */
     public static void applyTheme(Scene scene, Button toggleBtn) {
@@ -116,18 +98,10 @@ public final class ThemeService {
                     ? ThemeService.class.getResource(darkMode ? "/css/dark.css" : "/css/app.css").toExternalForm() : null;
         }
 
-        if (currentPreset == ThemePreset.CUPERTINO) {
-            if (darkMode) {
-                setAppStylesheet(new CupertinoDark().getUserAgentStylesheet());
-            } else {
-                setAppStylesheet(new CupertinoLight().getUserAgentStylesheet());
-            }
+        if (darkMode) {
+            setAppStylesheet(new CupertinoDark().getUserAgentStylesheet());
         } else {
-            if (darkMode) {
-                setAppStylesheet(new PrimerDark().getUserAgentStylesheet());
-            } else {
-                setAppStylesheet(new PrimerLight().getUserAgentStylesheet());
-            }
+            setAppStylesheet(new CupertinoLight().getUserAgentStylesheet());
         }
 
         if (scene != null && cssUrl != null) {
@@ -136,17 +110,23 @@ public final class ThemeService {
 
         if (toggleBtn != null) {
             if (darkMode) {
-                toggleBtn.setText("☀️ Mode jour");
+                toggleBtn.setText("Mode jour");
                 toggleBtn.setTooltip(new Tooltip("Basculer en mode clair (jour)"));
                 toggleBtn.setStyle("-fx-background-color: #21262D; -fx-text-fill: #FBBF24; -fx-border-color: #FBBF24; "
                         + "-fx-font-weight: 700; -fx-font-size: 12px; -fx-background-radius: 999px; -fx-border-radius: 999px; "
                         + "-fx-padding: 5px 14px; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(251, 191, 36, 0.25), 6, 0, 0, 1);");
+                try {
+                    IconHelper.applyIcon(toggleBtn, Icon.SUN, 14, "#FBBF24");
+                } catch (IllegalStateException ignored) {}
             } else {
-                toggleBtn.setText("🌙 Mode nuit");
+                toggleBtn.setText("Mode nuit");
                 toggleBtn.setTooltip(new Tooltip("Basculer en mode sombre (nuit)"));
                 toggleBtn.setStyle("-fx-background-color: #F8FAFC; -fx-text-fill: #334155; -fx-border-color: #CBD5E1; "
                         + "-fx-font-weight: 600; -fx-font-size: 12px; -fx-background-radius: 999px; -fx-border-radius: 999px; "
                         + "-fx-padding: 5px 14px; -fx-cursor: hand;");
+                try {
+                    IconHelper.applyIcon(toggleBtn, Icon.MOON, 14, "#334155");
+                } catch (IllegalStateException ignored) {}
             }
         }
     }

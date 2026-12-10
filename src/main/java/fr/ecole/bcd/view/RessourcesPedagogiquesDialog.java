@@ -8,7 +8,6 @@ import fr.ecole.bcd.model.RessourcePedagogique;
 import fr.ecole.bcd.model.RessourcePedagogique.TypeRessource;
 import fr.ecole.bcd.service.RessourcePedagogiqueService;
 import fr.ecole.bcd.service.SoundService;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;

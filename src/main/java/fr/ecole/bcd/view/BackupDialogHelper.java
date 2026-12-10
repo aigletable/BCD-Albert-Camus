@@ -59,7 +59,7 @@ public class BackupDialogHelper {
         Dialog<Void> dialog = new Dialog<>();
         MainApp.prepareDialog(dialog);
         dialog.setTitle("Sauvegardes & Restauration");
-        dialog.setHeaderText("Gestion des sauvegardes de la base de données BCD Express");
+        dialog.setHeaderText("Gestion des sauvegardes de la base de données BCD Albert Camus");
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
 
         VBox root = new VBox(14);

@@ -1,5 +1,5 @@
 /**
- * Couche de services et de logique métier pour BCD Express.
+ * Couche de services et de logique métier pour BCD Albert Camus.
  * <p>
  * Inclut la gestion des règles d'emprunt, la classification documentaire, l'interrogation
  * des métadonnées (BNF, Google Books, OpenLibrary), la génération de codes-barres,

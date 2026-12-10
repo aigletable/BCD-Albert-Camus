@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS livres (
     dewey          TEXT DEFAULT '',                             -- Indice Dewey (ex: 200, 741.5, 599)
     page_count     INTEGER DEFAULT 0,                           -- Nombre de pages officiel
     sujets_api     TEXT DEFAULT '',                             -- Vedettes RAMEAU et sujets API
-    age_api        TEXT DEFAULT ''                              -- Mention d'âge / recommandation de lecture
+    age_api        TEXT DEFAULT '',                             -- Mention d'âge / recommandation de lecture
+    format_cm      TEXT DEFAULT ''                              -- Dimensions physiques en cm (ex: 19 x 15 cm)
 );
 
 -- =============================================================================

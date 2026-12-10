@@ -28,6 +28,12 @@ public class EtiquetteItem {
     /** Remarque d'état ou avertissement associé à l'exemplaire. */
     private final String remarque;
 
+    /** Dimensions physiques en cm (ex. "19 x 15 cm"). */
+    private final String formatCm;
+
+    /** Taille d'étiquette recommandée (Petit / Moyen / Grand). */
+    private final fr.ecole.bcd.service.BarcodeService.TailleLivre tailleLivre;
+
     /**
      * Initialise une étiquette avec toutes les données bibliographiques nécessaires.
      *
@@ -39,12 +45,22 @@ public class EtiquetteItem {
      * @param remarque remarque d'état éventuelle
      */
     public EtiquetteItem(int exemplaireId, String isbn, String titre, String auteur, String editeur, String remarque) {
+        this(exemplaireId, isbn, titre, auteur, editeur, remarque, "", fr.ecole.bcd.service.BarcodeService.TailleLivre.MOYEN);
+    }
+
+    /**
+     * Initialise une étiquette avec dimensions physiques et taille d'étiquette cible.
+     */
+    public EtiquetteItem(int exemplaireId, String isbn, String titre, String auteur, String editeur, String remarque,
+                         String formatCm, fr.ecole.bcd.service.BarcodeService.TailleLivre tailleLivre) {
         this.exemplaireId = exemplaireId;
         this.isbn = isbn != null ? isbn : "";
         this.titre = titre != null ? titre : "Sans titre";
         this.auteur = auteur != null ? auteur : "";
         this.editeur = editeur != null ? editeur : "";
         this.remarque = remarque != null ? remarque : "";
+        this.formatCm = formatCm != null ? formatCm.trim() : "";
+        this.tailleLivre = tailleLivre != null ? tailleLivre : fr.ecole.bcd.service.BarcodeService.TailleLivre.MOYEN;
     }
 
     /**
@@ -101,15 +117,28 @@ public class EtiquetteItem {
         return remarque;
     }
 
+    public String getFormatCm() {
+        return formatCm;
+    }
+
+    public fr.ecole.bcd.service.BarcodeService.TailleLivre getTailleLivre() {
+        return tailleLivre;
+    }
+
+    public EtiquetteItem withTaille(String formatCm, fr.ecole.bcd.service.BarcodeService.TailleLivre taille) {
+        return new EtiquetteItem(exemplaireId, isbn, titre, auteur, editeur, remarque, formatCm, taille);
+    }
+
     /**
      * Retourne la valeur à encoder dans le code-barres scannable :
-     * encode l'ISBN nettoyé de ses tirets en priorité, ou le numéro d'exemplaire en repli.
+     * normalise l'ISBN/code interne en majuscules alphanumériques (conserve le {@code X} final
+     * et supprime les tirets pour éviter les décalages AZERTY sur macOS).
      *
      * @return chaîne alphanumérique scannable
      */
     public String getCodeBarreValue() {
         if (isbn != null && !isbn.isBlank()) {
-            String clean = isbn.replaceAll("[^0-9X]", "");
+            String clean = isbn.trim().toUpperCase(java.util.Locale.ROOT).replaceAll("[^0-9A-Z]", "");
             if (!clean.isEmpty()) {
                 return clean;
             }

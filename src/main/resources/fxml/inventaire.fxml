@@ -6,7 +6,7 @@
 <?import javafx.scene.layout.*?>
 
 <!--
-    Onglet Inventaire & Livres — BCD Express
+    Onglet Inventaire & Livres — BCD Albert Camus
     Design 100% fidèle à la maquette de référence :
     - En-tête : Titre + Ajouter un livre + Importer + Menu déroulant "Plus v"
     - Barre de recherche + 3 Filtres déroulants + Bouton Réinitialiser + Switch Grille / Liste
@@ -23,24 +23,22 @@
     <!-- ── Contenu Principal de l'Inventaire ── -->
     <VBox spacing="16" styleClass="tab-content">
 
-    <!-- ── 1. En-tête : Titre & Actions principales (Comme sur la maquette) ── -->
+    <!-- ── 1. En-tête : Titre & Actions principales (Vue unifiée d'ajout) ── -->
     <HBox spacing="10" alignment="CENTER_LEFT">
-        <Label text="Inventaire &amp; Livres" styleClass="screen-title"/>
+        <Label text="Les Livres &amp; Catalogue" styleClass="screen-title"/>
         <Region HBox.hgrow="ALWAYS"/>
 
-        <Button fx:id="btnModeDouchetteTop" text="⚡ Mode Douchette (Ajout rapide)"
-                style="-fx-background-color: #6366F1; -fx-text-fill: white; -fx-font-weight: 700; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 7 14;"
-                onAction="#handleModeDouchette"/>
-        <Button fx:id="btnAddLivre" text="➕ Ajouter un livre" styleClass="btn-blue"
-                onAction="#handleAddLivre"/>
-        <Button fx:id="btnAddByTitle" text="📖 Sans code-barres" styleClass="btn-outline"
-                onAction="#handleAddByTitle"/>
-        <Button fx:id="btnImportCsv" text="📥 Importer CSV" styleClass="btn-outline"
+        <Button fx:id="btnAddLivre" text="Ajouter des livres" styleClass="btn-blue"
+                onAction="#handleOpenIntakeStudio"/>
+        <Button fx:id="btnImportCsv" text="Importer CSV" styleClass="btn-outline"
                 onAction="#handleImportCsv"/>
 
-        <!-- Menu déroulant "Outils v" regroupant les fonctions secondaires -->
+        <!-- Menu déroulant "Outils v" regroupant les fonctions complémentaires -->
         <MenuButton text="Outils ▾" styleClass="btn-outline">
             <items>
+                <MenuItem text="⚡ Mode Douchette classique" onAction="#handleModeDouchette"/>
+                <MenuItem text="📖 Ajout sans code-barres (rapide)" onAction="#handleAddByTitle"/>
+                <SeparatorMenuItem/>
                 <MenuItem text="📦 Boîte à vérifier &amp; anomalies" onAction="#handleOpenBoiteVerification"/>
                 <MenuItem text="🪄 Classifier le catalogue automatiquement" onAction="#handleClassifyCatalogue"/>
                 <MenuItem text="🖼️ Rafraîchir les couvertures" onAction="#handleRefreshAllCovers"/>
@@ -55,54 +53,54 @@
         <!-- Ligne 1 : Barre de Recherche principale + Switcher Grille / Liste -->
         <HBox spacing="12" alignment="CENTER_LEFT">
             <TextField fx:id="searchField"
-                       promptText="🔍 Rechercher un livre, un auteur, un ISBN, un genre, un niveau…"
+                       promptText="Rechercher un livre, un auteur, un ISBN, un genre, un niveau…"
                        HBox.hgrow="ALWAYS"
                        style="-fx-font-size: 13px; -fx-padding: 7px 12px;"/>
 
             <!-- Switcher Grille / Liste fidèle à la maquette -->
             <HBox alignment="CENTER" spacing="2" styleClass="view-switcher-box">
-                <Button fx:id="btnViewGrid" text="⊞ Grille" onAction="#setViewGrid"
+                <Button fx:id="btnViewGrid" text="Grille" onAction="#setViewGrid"
                         styleClass="btn-view-toggle, btn-view-active"/>
-                <Button fx:id="btnViewList" text="☰ Liste" onAction="#setViewList"
+                <Button fx:id="btnViewList" text="Liste" onAction="#setViewList"
                         styleClass="btn-view-toggle, btn-view-inactive"/>
             </HBox>
         </HBox>
 
-        <!-- Ligne 2 : Filtres Genre, Thème, Niveau & Réinitialisation (Largeur confortable & jamais tronqués) -->
-        <HBox spacing="14" alignment="CENTER_LEFT">
+        <!-- Ligne 2 : Filtres Genre, Thème, Niveau & Réinitialisation (Adaptatifs sur tout écran) -->
+        <FlowPane hgap="10" vgap="6" alignment="CENTER_LEFT">
             <!-- Filtre Genre -->
             <HBox spacing="6" alignment="CENTER_LEFT">
                 <Label text="Genre :" minWidth="-Infinity"
                        style="-fx-font-size: 11.5px; -fx-font-weight: 600; -fx-text-fill: #64748B;"/>
-                <ComboBox fx:id="genreFilter" promptText="Tous les genres" minWidth="140" prefWidth="160"/>
+                <ComboBox fx:id="genreFilter" promptText="Tous les genres" minWidth="115" prefWidth="140"/>
             </HBox>
 
             <!-- Filtre Thème -->
             <HBox spacing="6" alignment="CENTER_LEFT">
                 <Label text="Thème :" minWidth="-Infinity"
                        style="-fx-font-size: 11.5px; -fx-font-weight: 600; -fx-text-fill: #64748B;"/>
-                <ComboBox fx:id="themeFilter" promptText="Tous les thèmes" minWidth="160" prefWidth="210"/>
+                <ComboBox fx:id="themeFilter" promptText="Tous les thèmes" minWidth="130" prefWidth="175"/>
             </HBox>
 
             <!-- Filtre Niveau -->
             <HBox spacing="6" alignment="CENTER_LEFT">
                 <Label text="Niveau :" minWidth="-Infinity"
                        style="-fx-font-size: 11.5px; -fx-font-weight: 600; -fx-text-fill: #64748B;"/>
-                <ComboBox fx:id="niveauFilter" promptText="Tous les niveaux" minWidth="150" prefWidth="180"/>
+                <ComboBox fx:id="niveauFilter" promptText="Tous les niveaux" minWidth="125" prefWidth="155"/>
             </HBox>
 
             <!-- Filtre rapide Livres à 0 exemplaire -->
-            <ToggleButton fx:id="btnFilterZeroCopies" text="⚠️ 0 exemplaire"
+            <ToggleButton fx:id="btnFilterZeroCopies" text="0 exemplaire"
                           styleClass="btn-outline" minWidth="-Infinity"
                           style="-fx-font-size: 11.5px; -fx-padding: 5px 12px; -fx-cursor: hand;"
                           onAction="#handleToggleFilterZeroCopies"/>
 
             <!-- Bouton Réinitialiser avec libellé explicite -->
-            <Button fx:id="btnResetFilters" text="🔄 Réinitialiser" styleClass="btn-outline"
+            <Button fx:id="btnResetFilters" text="Réinitialiser" styleClass="btn-outline"
                     minWidth="-Infinity"
                     style="-fx-font-size: 11.5px; -fx-padding: 5px 12px;"
                     onAction="#handleResetFilters"/>
-        </HBox>
+        </FlowPane>
     </VBox>
 
     <!-- ── 3. Vue Partagée : Catalogue (Gauche 60%) + Fiche complète (Droite 40%) ─ -->
@@ -110,7 +108,7 @@
 
         <!-- Colonne Gauche : Catalogue (Cartes en mode Grille ou Tableau en mode Liste) -->
         <VBox spacing="10">
-            <TableView fx:id="livreTableView" VBox.vgrow="ALWAYS" minHeight="240">
+            <TableView fx:id="livreTableView" VBox.vgrow="ALWAYS" minHeight="160">
                 <columns>
                     <TableColumn fx:id="colCard" text="CATALOGUE DES LIVRES" prefWidth="560"/>
                     <!-- Colonnes pour le mode Liste tabulaire -->
@@ -132,12 +130,12 @@
             <HBox fx:id="boxBatchActions" alignment="CENTER_LEFT" spacing="12"
                   style="-fx-background-color: #F8FAFC; -fx-border-color: #CBD5E1; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 14;"
                   visible="false" managed="false">
-                <Label fx:id="lblBatchCount" text="☑️ 0 livres sélectionnés"
+                <Label fx:id="lblBatchCount" text="0 livres sélectionnés"
                        style="-fx-font-weight: 700; -fx-font-size: 12px; -fx-text-fill: #1E293B;"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button fx:id="btnBatchLabels" text="🏷️ Étiquettes de la sélection" styleClass="btn-outline, btn-sm"
+                <Button fx:id="btnBatchLabels" text="Étiquettes de la sélection" styleClass="btn-outline, btn-sm"
                         onAction="#handleBatchLabels"/>
-                <Button fx:id="btnBatchDelete" text="🗑️ Supprimer la sélection" styleClass="btn-danger-outline, btn-sm"
+                <Button fx:id="btnBatchDelete" text="Supprimer la sélection" styleClass="btn-danger-outline, btn-sm"
                         style="-fx-text-fill: #DC2626; -fx-border-color: #DC2626; -fx-font-weight: bold;"
                         onAction="#handleDeleteLivre"/>
                 <Button text="✕" styleClass="btn-outline, btn-sm" onAction="#handleClearSelection"
@@ -150,11 +148,11 @@
         </VBox>
 
         <!-- Colonne Droite : Fiche détaillée du livre & Exemplaires physiques -->
-        <StackPane fx:id="detailContainer" minWidth="370">
+        <StackPane fx:id="detailContainer" minWidth="280">
 
             <!-- Placeholder quand aucun livre n'est sélectionné -->
             <VBox fx:id="emptyDetailBox" alignment="CENTER" spacing="12" styleClass="detail-card">
-                <Label text="📖" style="-fx-font-size: 40px;"/>
+                <Label fx:id="emptyDetailIcon"/>
                 <Label text="Sélectionnez un livre"
                        style="-fx-font-weight: 700; -fx-font-size: 15px;"/>
                 <Label text="pour afficher sa fiche complète, ses métadonnées et gérer ses exemplaires physiques."
@@ -162,8 +160,10 @@
                        style="-fx-text-fill: #8B949E; -fx-font-size: 12px; -fx-max-width: 260px;"/>
             </VBox>
 
-            <!-- Fiche détaillée active conforme à la maquette -->
-            <VBox fx:id="detailContentBox" spacing="14" styleClass="detail-card" visible="false">
+            <!-- Fiche détaillée active conforme à la maquette (défilable sur petits écrans) -->
+            <VBox fx:id="detailContentBox" spacing="10" styleClass="detail-card" visible="false">
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS" styleClass="tab-scroll-pane">
+            <VBox spacing="12" style="-fx-padding: 2 6 4 2;">
 
                 <!-- En-tête : Couverture + Métadonnées + Boutons Modifier/Supprimer -->
                 <HBox spacing="14" alignment="TOP_LEFT">
@@ -175,7 +175,7 @@
                             <Label fx:id="lblNoCover" text="📖" style="-fx-font-size: 32px;" visible="false"/>
                             <ProgressIndicator fx:id="coverProgress" maxWidth="24" maxHeight="24" visible="false"/>
                         </StackPane>
-                        <Button fx:id="btnSearchCover" text="🔍 Couverture..." styleClass="btn-outline, btn-sm"
+                        <Button fx:id="btnSearchCover" text="Couverture..." styleClass="btn-outline, btn-sm"
                                 onAction="#handleSearchCover"/>
                     </VBox>
 
@@ -188,9 +188,9 @@
                             </VBox>
                             <!-- Boutons Modifier / Supprimer sur la fiche -->
                             <HBox spacing="4" alignment="TOP_RIGHT">
-                                <Button fx:id="btnEditLivre" text="✏️ Modifier" styleClass="btn-outline, btn-sm"
+                                <Button fx:id="btnEditLivre" text="Modifier" styleClass="btn-outline, btn-sm"
                                         onAction="#handleEditLivre"/>
-                                <Button fx:id="btnDeleteLivre" text="🗑️" styleClass="btn-danger-outline, btn-sm"
+                                <Button fx:id="btnDeleteLivre" text="" styleClass="btn-danger-outline, btn-sm"
                                         onAction="#handleDeleteLivre"/>
                             </HBox>
                         </HBox>
@@ -228,11 +228,20 @@
                                 <Label fx:id="lblBadgeMallette" text="Mallette"
                                        style="-fx-background-color: #f3e8ff; -fx-text-fill: #7c3aed; -fx-padding: 2 6; -fx-background-radius: 6; -fx-font-size: 11px; -fx-font-weight: bold;"/>
                             </HBox>
+                            <HBox alignment="CENTER_LEFT">
+                                <Label text="Rayon BCD" style="-fx-text-fill: #8B949E; -fx-font-size: 11.5px; -fx-font-weight: 500;"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblEmplacementBcd" styleClass="emplacement-pill-gold" text="Zone 1" wrapText="true"/>
+                            </HBox>
                         </VBox>
 
-                        <!-- Accès direct aux Ressources Pédagogiques du livre -->
-                        <Button fx:id="btnRessourcesLivre" text="📚 Ressources pédagogiques" styleClass="btn-outline, btn-sm"
-                                onAction="#handleRessourcesLivre" maxWidth="Infinity" style="-fx-font-weight: 600; -fx-cursor: hand;"/>
+                        <!-- Accès direct au Comptoir 3D & Ressources Pédagogiques -->
+                        <HBox spacing="6">
+                            <Button fx:id="btnLocateComptoir" text="Localiser au Comptoir" styleClass="btn-blue, btn-sm"
+                                    onAction="#handleLocateInComptoir" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                            <Button fx:id="btnRessourcesLivre" text="Ressources" styleClass="btn-outline, btn-sm"
+                                    onAction="#handleRessourcesLivre" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                        </HBox>
                     </VBox>
                 </HBox>
 
@@ -256,7 +265,7 @@
                     </HBox>
 
                     <!-- Tableau des exemplaires physiques -->
-                    <TableView fx:id="exemplaireTableView" VBox.vgrow="ALWAYS" minHeight="140">
+                    <TableView fx:id="exemplaireTableView" VBox.vgrow="ALWAYS" minHeight="140" prefHeight="200">
                         <columns>
                             <TableColumn fx:id="colExId" text="N° ID" prefWidth="65"/>
                             <TableColumn fx:id="colExStatut" text="STATUT" prefWidth="110"/>
@@ -269,6 +278,8 @@
                     </TableView>
                 </VBox>
 
+            </VBox>
+            </ScrollPane>
             </VBox>
 
         </StackPane>

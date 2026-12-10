@@ -13,7 +13,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
- * Service de sauvegarde automatique et de restauration de la base de données SQLite de BCD Express.
+ * Service de sauvegarde automatique et de restauration de la base de données SQLite de BCD Albert Camus.
  * <p>
  * Ce service offre des garanties critiques d'intégrité et de résilience :
  * </p>

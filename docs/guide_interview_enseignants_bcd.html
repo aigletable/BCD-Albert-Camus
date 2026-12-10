@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guide Enseignants & FAQ — BCD Albert Camus (Albert Camus Pasteur)</title>
+    <style>
+        :root {
+            --forest: #1E5139;
+            --forest-light: #2C6E4E;
+            --forest-tint: #E7F0EC;
+            --gold: #D49B28;
+            --gold-tint: #FBF3E0;
+            --cream: #FAF8F3;
+            --card: #FFFFFF;
+            --ink: #1F1B16;
+            --muted: #5C5449;
+            --border: #E2DBD0;
+            --blue-tint: #E8F0F8;
+            --blue: #2A5C8A;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--cream);
+            color: var(--ink);
+            line-height: 1.58;
+            margin: 0;
+            padding: 28px 18px 48px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--card);
+            padding: 36px 40px;
+            border-radius: 18px;
+            box-shadow: 0 8px 30px rgba(31, 27, 22, 0.07);
+            border: 1px solid var(--border);
+        }
+
+        /* ── En-tête ─────────────────────────────────────────── */
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 20px;
+            margin-bottom: 26px;
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-logo {
+            width: 48px;
+            height: 48px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--forest), var(--forest-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(30, 81, 57, 0.22);
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--forest-tint);
+            color: var(--forest);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 11px;
+            border-radius: 999px;
+            margin-bottom: 6px;
+            border: 1px solid #C8DDD2;
+        }
+
+        h1 {
+            color: var(--ink);
+            margin: 0 0 4px 0;
+            font-size: 25px;
+            line-height: 1.2;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 14.5px;
+            margin: 0;
+        }
+
+        .btn-print {
+            background: var(--forest);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 3px 10px rgba(30, 81, 57, 0.18);
+        }
+        .btn-print:hover { background: var(--forest-light); }
+
+        /* ── Sections ────────────────────────────────────────── */
+        section {
+            margin-bottom: 30px;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .section-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--forest);
+            color: #FFFFFF;
+            font-weight: 800;
+            font-size: 13.5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 18.5px;
+            color: var(--forest);
+        }
+
+        p { margin: 0 0 10px 0; }
+
+        /* ── Cartes "En bref" ────────────────────────────────── */
+        .highlights-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .highlight-card {
+            background: var(--cream);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px 16px;
+        }
+
+        .highlight-value {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--forest);
+            margin-bottom: 4px;
+        }
+
+        .highlight-title {
+            font-weight: 700;
+            font-size: 13.5px;
+            margin-bottom: 4px;
+        }
+
+        .highlight-desc {
+            font-size: 12.5px;
+            color: var(--muted);
+            margin: 0;
+        }
+
+        /* ── Cartes des 4 espaces ────────────────────────────── */
+        .spaces-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .space-card {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px 17px;
+            background: #FFFFFF;
+            break-inside: avoid;
+        }
+
+        .space-card.full {
+            grid-column: 1 / -1;
+            background: var(--gold-tint);
+            border-color: #E7CE94;
+        }
+
+        .space-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 14.5px;
+            color: var(--forest);
+            margin-bottom: 6px;
+        }
+
+        .space-card ul {
+            margin: 6px 0 0 0;
+            padding-left: 18px;
+            font-size: 13px;
+            color: #36302A;
+        }
+
+        .space-card li { margin-bottom: 4px; }
+
+        /* ── Petits plus ─────────────────────────────────────── */
+        .plus-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .plus-item {
+            background: #F9FBF9;
+            border: 1px solid #D4E4DA;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 13px;
+            break-inside: avoid;
+        }
+
+        .plus-item strong {
+            display: block;
+            color: var(--forest);
+            margin-bottom: 3px;
+            font-size: 13.5px;
+        }
+
+        /* ── FAQ ─────────────────────────────────────────────── */
+        .faq-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .faq-item {
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--forest);
+            border-radius: 10px;
+            padding: 12px 16px;
+            background: #FFFFFF;
+            break-inside: avoid;
+        }
+
+        .faq-q {
+            font-weight: 800;
+            font-size: 14px;
+            color: var(--ink);
+            margin-bottom: 4px;
+        }
+
+        .faq-a {
+            font-size: 13px;
+            color: #3D362E;
+            margin: 0;
+        }
+
+        /* ── Fiche retour enseignant ─────────────────────────── */
+        .feedback-card {
+            background: var(--cream);
+            border: 1.5px dashed #BDB2A2;
+            border-radius: 14px;
+            padding: 20px 22px;
+            break-inside: avoid;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .field-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .line-input {
+            width: 100%;
+            border: none;
+            border-bottom: 1.5px solid #B7ACA0;
+            background: rgba(255, 255, 255, 0.75);
+            padding: 6px 8px;
+            font-size: 13px;
+            border-radius: 4px 4px 0 0;
+            color: var(--ink);
+        }
+
+        .check-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 20px;
+            margin: 6px 0 14px;
+            font-size: 13px;
+        }
+
+        .check-grid label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .write-lines {
+            display: grid;
+            gap: 10px;
+            margin: 6px 0 14px;
+        }
+
+        .write-line {
+            border-bottom: 1px dashed #B7ACA0;
+            height: 22px;
+            background: rgba(255, 255, 255, 0.65);
+            padding: 2px 6px;
+            font-size: 13px;
+        }
+
+        footer {
+            margin-top: 22px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        @media (max-width: 720px) {
+            .container { padding: 22px 18px; }
+            .highlights-grid, .spaces-grid, .plus-list, .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media print {
+            body { background: #FFFFFF; padding: 0; font-size: 11.5px; line-height: 1.45; }
+            .container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+            .btn-print { display: none; }
+            section { margin-bottom: 18px; }
+            .highlight-card, .space-card, .plus-item, .faq-item, .feedback-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .page-break-before {
+                page-break-before: always;
+                break-before: page;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="brand-row">
+            <div class="brand-logo" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                    <path d="M16 3v5l2-1.2L20 8V3" fill="#D49B28" stroke="#D49B28"/>
+                </svg>
+            </div>
+            <div>
+                <span class="badge">École élémentaire Albert Camus Pasteur • Meudon</span>
+                <h1>BCD Albert Camus — Guide Pratique Enseignants</h1>
+                <p class="subtitle">Un outil simple et rapide pour retrouver le plaisir d'emprunter, ranger et préparer la classe en BCD</p>
+            </div>
+        </div>
+        <button class="btn-print" onclick="window.print()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"/>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            Imprimer / PDF
+        </button>
+    </header>
+
+    <!-- ── SECTION 1 : EN BREF ──────────────────────────────── -->
+    <section>
+        <div class="section-head">
+            <span class="section-num">1</span>
+            <h2>En bref : c'est quoi BCD Albert Camus ?</h2>
+        </div>
+        <p>
+            <strong>BCD Albert Camus</strong> est le logiciel créé spécialement pour notre bibliothèque d'école. Son objectif est très concret :
+            <strong>vous faire gagner un maximum de temps pendant les créneaux de BCD</strong>, éviter les livres égarés et donner envie aux élèves de lire grâce à un affichage clair avec couvertures et repérage visuel.
+        </p>
+
+        <div class="highlights-grid">
+            <div class="highlight-card">
+                <div class="highlight-value">829+ livres</div>
+                <div class="highlight-title">Catalogue illustré &amp; rangé</div>
+                <p class="highlight-desc">Chaque ouvrage possède sa fiche, son niveau scolaire (CP à CM2), sa couverture affichée instantanément même sans Internet, et sa place exacte dans la salle.</p>
+            </div>
+            <div class="highlight-card">
+                <div class="highlight-value">3 secondes</div>
+                <div class="highlight-title">Par prêt ou retour</div>
+                <p class="highlight-desc">On clique ou on scanne l'élève, on scanne le livre : c'est enregistré. Plus besoin de noter sur un cahier ou de ressaisir les titres à la main.</p>
+            </div>
+            <div class="highlight-card">
+                <div class="highlight-value">100 % école</div>
+                <div class="highlight-title">Local, sans abonnement &amp; RGPD</div>
+                <p class="highlight-desc">Toutes les données restent sur l'ordinateur de l'école. Aucune information sur les élèves n'est envoyée ni publiée sur Internet.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── SECTION 2 : LES 4 ESPACES ────────────────────────── -->
+    <section>
+        <div class="section-head">
+            <span class="section-num">2</span>
+            <h2>Découvrir l'application au quotidien</h2>
+        </div>
+
+        <div class="spaces-grid">
+            <div class="space-card full">
+                <div class="space-title">Au démarrage : vous choisissez directement votre classe</div>
+                <p style="font-size:13px; margin:0;">
+                    Un écran d'accueil clair affiche une vignette par classe (CP, CE1, CE2, CM1, CM2). En un clic — ou en scannant votre carte enseignant — <strong>vous ne voyez plus que vos élèves et leurs prêts en cours</strong>. L'accès complet d'administration (réglages, étiquettes, rentrée scolaire) est protégé séparément par un code PIN.
+                </p>
+            </div>
+
+            <div class="space-card">
+                <div class="space-title">1. Le Comptoir (prêts, retours &amp; repérage)</div>
+                <ul>
+                    <li><strong>Prêter en 2 clics :</strong> choisissez l'élève dans les pastilles en haut (ou scannez sa carte), puis scannez son livre. Limite automatique (ex. 3 livres max) avec alerte visuelle en cas de retard.</li>
+                    <li><strong>Retours Express :</strong> à droite, scannez simplement les livres rendus le matin — le prêt est clôturé et le logiciel indique aussitôt l'étagère où les ranger.</li>
+                    <li><strong>Plan de la salle (2D / 3D) :</strong> cliquez sur un livre pour voir exactement dans quelle zone et sur quel rayon de notre BCD il se trouve.</li>
+                </ul>
+            </div>
+
+            <div class="space-card">
+                <div class="space-title">2. Les Livres &amp; Catalogue</div>
+                <ul>
+                    <li><strong>Trouver un livre en un instant :</strong> recherche par titre, auteur, thème (Animaux, Histoire, Humour…), genre (BD, Roman, Album, Documentaire) ou niveau (Cycle 2 / Cycle 3).</li>
+                    <li><strong>Couvertures visibles partout :</strong> les vraies couvertures sont enregistrées sur le poste pour s'afficher tout de suite, même si le réseau de l'école coupe.</li>
+                    <li><strong>État des exemplaires :</strong> indique combien d'exemplaires sont disponibles, empruntés ou à réparer.</li>
+                </ul>
+            </div>
+
+            <div class="space-card">
+                <div class="space-title">3. Les Mallettes Pédagogiques</div>
+                <ul>
+                    <li><strong>Prêtes pour vos projets :</strong> des caisses thématiques déjà constituées (Harcèlement, Laïcité, Différence, Développement Durable…) prêtes à être empruntées pour toute la classe en 1 clic.</li>
+                    <li><strong>Suivi &amp; ressources intégrées :</strong> pour chaque livre ou mallette, retrouvez des fiches d'exploitation, pistes d'activités et liens utiles accessibles depuis la fiche ouvrage.</li>
+                    <li><strong>Impression en un clic :</strong> imprimez la fiche récapitulative du contenu de la mallette avant de la descendre en classe.</li>
+                </ul>
+            </div>
+
+            <div class="space-card">
+                <div class="space-title">4. Ma Classe (élèves, badges &amp; rappels)</div>
+                <ul>
+                    <li><strong>Cartes lecteurs prêtes à imprimer :</strong> badges individuels avec photo/symbole de classe et code-barres pour que même les CP empruntent en autonomie.</li>
+                    <li><strong>Coupons pour le cahier de liaison :</strong> en cas de livre oublié à la maison, générez d'un clic des petits coupons propres à découper et coller dans le cahier de l'élève.</li>
+                    <li><strong>Panier enseignant :</strong> empruntez plusieurs livres d'un coup pour votre coin lecture en classe sans les passer un par un sur une fiche élève.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── SECTION 3 : LES PETITS PLUS ──────────────────────── -->
+    <section>
+        <div class="section-head">
+            <span class="section-num">3</span>
+            <h2>Les nouveautés pensées pour le terrain</h2>
+        </div>
+
+        <div class="plus-list">
+            <div class="plus-item">
+                <strong>Votre téléphone peut servir de douchette sans fil</strong>
+                Pas de douchette libre dans la salle ? Flashez le QR Code affiché à l'écran avec l'appareil photo d'un téléphone sur le Wi-Fi de l'école : le code scanné s'écrit directement là où vous avez cliqué (prêt, retour ou recherche).
+            </div>
+            <div class="plus-item">
+                <strong>Étiquettes agrandies &amp; codes-barres très lisibles</strong>
+                Les planches d'étiquettes sont désormais imprimées dans un format agrandi (62 × 30 mm) pour être scannées en une fraction de seconde, aussi bien avec une douchette qu'avec un téléphone.
+            </div>
+            <div class="plus-item">
+                <strong>Fonctionne sur tous les ordinateurs de l'école</strong>
+                L'application tient dans un simple dossier portable sans rien avoir à installer, et son affichage s'adapte automatiquement aux petits écrans d'ordinateurs portables comme aux grands moniteurs (Mac ou Windows).
+            </div>
+            <div class="plus-item">
+                <strong>Zéro manipulation compliquée pour les mises à jour</strong>
+                Quand une amélioration est apportée, un double-clic sur un seul bouton met le programme à jour sans jamais toucher à la liste des élèves ni aux emprunts enregistrés.
+            </div>
+        </div>
+    </section>
+
+    <!-- ── SECTION 4 : FAQ ──────────────────────────────────── -->
+    <section class="page-break-before">
+        <div class="section-head">
+            <span class="section-num">4</span>
+            <h2>Questions fréquentes du corps enseignant</h2>
+        </div>
+
+        <div class="faq-list">
+            <div class="faq-item">
+                <p class="faq-q">« Est-ce que ça va nous prendre plus de temps pendant nos 30 minutes de BCD ? »</p>
+                <p class="faq-a">Au contraire : l'écran d'accueil filtre déjà sur votre classe. Les élèves peuvent passer devant le poste ou vous pouvez utiliser un téléphone en mode douchette à côté des bacs. Compter environ 3 secondes par livre prêté ou rendu.</p>
+            </div>
+
+            <div class="faq-item">
+                <p class="faq-q">« Que se passe-t-il si des élèves oublient de rapporter leurs livres à la maison ? »</p>
+                <p class="faq-a">Au bout de 7 jours (durée réglable), le prêt passe en alerte orange/rouge dans le sac de l'élève et dans votre liste de classe. En 1 clic, vous pouvez imprimer des <strong>coupons de rappel tout prêts</strong> pour les cahiers de liaison, ou prolonger le prêt (+7 jours).</p>
+            </div>
+
+            <div class="faq-item">
+                <p class="faq-q">« Est-ce que mes élèves risquent de voir ou modifier les prêts d'une autre classe ? »</p>
+                <p class="faq-a">Non : lorsque vous ouvrez votre session de classe, seules les fiches de vos élèves s'affichent. Les outils de suppression de masse, de paramétrage et d'impression d'étiquettes restent verrouillés derrière l'accès Admin (code PIN).</p>
+            </div>
+
+            <div class="faq-item">
+                <p class="faq-q">« Et concernant le RGPD et la confidentialité des données élèves ? »</p>
+                <p class="faq-a"><strong>Aucune donnée personnelle ne quitte l'école.</strong> L'application fonctionne hors-ligne sur le poste de la BCD : les noms, prénoms et classes ne sont stockés sur aucun serveur extérieur, aucun site web ni aucun compte cloud. Les sauvegardes automatiques restent elles aussi en local.</p>
+            </div>
+
+            <div class="faq-item">
+                <p class="faq-q">« Si Internet coupe dans l'école, est-ce qu'on est bloqués ? »</p>
+                <p class="faq-a">Non ! Tous les prêts, les retours, la recherche dans le catalogue, le plan 3D, les mallettes et même les 635 couvertures déjà enregistrées fonctionnent <strong>à 100 % sans Internet</strong>. Seule l'ajout automatique d'un livre tout neuf par code-barres utilise Internet pour récupérer son résumé et sa couverture.</p>
+            </div>
+
+            <div class="faq-item">
+                <p class="faq-q">« J'ai peur de faire une mauvaise manipulation et de tout casser… »</p>
+                <p class="faq-a">Impossible au quotidien : les actions sensibles sont protégées par le mode Admin et par des confirmations explicites. De plus, une sauvegarde automatique de sécurité est créée à chaque fermeture du logiciel.</p>
+            </div>
+
+            <div class="faq-item">
+                <p class="faq-q">« Comment se passe la rentrée de septembre quand les élèves changent de classe ? »</p>
+                <p class="faq-a">Un assistant dédié (« Rentrée scolaire &amp; Import ONDE ») permet d'importer le tableau de l'école pour mettre à jour les passages (CP → CE1 → CE2…), ajouter les nouveaux CP et archiver les CM2 tout en conservant la trace des livres non rendus.</p>
+            </div>
+
+            <div class="faq-item">
+                <p class="faq-q">« Peut-on déjà tester l'application sans risque avant de l'adopter ? »</p>
+                <p class="faq-a">Oui ! Une version de démonstration complète (avec le vrai catalogue et des classes fictives déjà en situation de prêts et de retards) est prête sur clé USB : on peut prêter, rendre, imprimer et tout tester librement, puis remettre à zéro en un clic.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── SECTION 5 : FICHE RETOUR ENSEIGNANT ────────────────── -->
+    <section>
+        <div class="section-head">
+            <span class="section-num">5</span>
+            <h2>Votre avis compte ! (Fiche retour rapide — 2 min)</h2>
+        </div>
+
+        <div class="feedback-card">
+            <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
+                Pour adapter BCD Albert Camus au plus près de vos besoins avant la mise en place définitive en classe, n'hésitez pas à remplir ce petit mémo (à me remettre ou à compléter directement lors de notre échange) :
+            </p>
+
+            <div class="form-row">
+                <div>
+                    <label class="field-label">Enseignant(e) :</label>
+                    <input class="line-input" type="text" placeholder="Nom / Prénom">
+                </div>
+                <div>
+                    <label class="field-label">Niveau / Classe :</label>
+                    <input class="line-input" type="text" placeholder="Ex : CP, CE1, CM1-A…">
+                </div>
+            </div>
+
+            <span class="field-label">1. Autorisez-vous (ou souhaitez-vous autoriser) l'emprunt des livres à la maison ?</span>
+            <div class="check-grid">
+                <label><input type="checkbox"> Oui, chaque semaine</label>
+                <label><input type="checkbox"> Oui, avec un suivi simple des retards</label>
+                <label><input type="checkbox"> Uniquement en classe pour l'instant</label>
+                <label><input type="checkbox"> J'aimerais en discuter en conseil</label>
+            </div>
+
+            <span class="field-label">2. Quelles fonctionnalités vous semblent les plus utiles pour votre classe ?</span>
+            <div class="check-grid">
+                <label><input type="checkbox"> Prêts / Retours rapides au comptoir</label>
+                <label><input type="checkbox"> Mallettes thématiques + fiches péda</label>
+                <label><input type="checkbox"> Plan 3D / repérage en salle</label>
+                <label><input type="checkbox"> Badges élèves</label>
+                <label><input type="checkbox"> Coupons cahier de liaison (retards)</label>
+                <label><input type="checkbox"> Douchette sur téléphone</label>
+            </div>
+
+            <span class="field-label">3. Thèmes de mallettes ou livres que vous aimeriez retrouver dans la BCD :</span>
+            <div class="write-lines">
+                <div class="write-line" contenteditable="true"></div>
+                <div class="write-line" contenteditable="true"></div>
+            </div>
+
+            <span class="field-label">4. Une question, une crainte ou une idée d'amélioration ?</span>
+            <div class="write-lines" style="margin-bottom:0;">
+                <div class="write-line" contenteditable="true"></div>
+                <div class="write-line" contenteditable="true"></div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        BCD Albert Camus • École élémentaire Albert Camus Pasteur (Meudon) — Document d'information &amp; concertation équipe enseignante
+    </footer>
+</div>
+
+</body>
+</html>

@@ -8,7 +8,7 @@ import java.io.File;
 import java.util.Optional;
 
 /**
- * Utilitaires partagés pour l'affichage de boîtes de dialogue standardisées dans l'application BCD Express.
+ * Utilitaires partagés pour l'affichage de boîtes de dialogue standardisées dans l'application BCD Albert Camus.
  * <p>
  * Cette classe simplifie et harmonise l'affichage des fenêtres modales JavaFX
  * (erreurs, avertissements, informations et confirmations), tout en appliquant le thème visuel

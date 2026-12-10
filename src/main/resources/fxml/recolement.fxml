@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 
 <!--
-    Onglet Récolement & Inventaire physique — BCD Express
+    Onglet Récolement & Inventaire physique — BCD Albert Camus
     Gestion professionnelle inspirée du retail / Max Mara :
     - Campagne d'inventaire ciblée (Tout, 1 Genre, 1 Thème, 1 Niveau, ou 1 Livre précis)
     - Gel automatique des mouvements (Stock Freeze) pendant la session
@@ -20,25 +20,27 @@
     <VBox spacing="16" styleClass="tab-content">
 
         <!-- ── 1. En-tête : Titre & Actions principales ─────────────────────── -->
-        <HBox spacing="14" alignment="CENTER_LEFT">
-            <VBox spacing="2" HBox.hgrow="ALWAYS">
+        <HBox spacing="12" alignment="CENTER_LEFT">
+            <VBox spacing="2" HBox.hgrow="ALWAYS" minWidth="220">
                 <Label text="Récolement &amp; Inventaire" styleClass="screen-title"/>
                 <Label text="Campagnes d'inventaire avec gel de stock temporaire, pointage douchette et qualification des écarts."
-                       style="-fx-text-fill: #64748B; -fx-font-size: 12px;"/>
+                       style="-fx-text-fill: #64748B; -fx-font-size: 12px;" wrapText="true"/>
             </VBox>
 
-            <!-- Actions de Session -->
-            <Button text="🔄 Actualiser" styleClass="btn-outline"
-                    onAction="#loadData"/>
-            <Button fx:id="btnStartCampaign" text="🚀 Démarrer un inventaire" styleClass="btn-blue"
-                    onAction="#handleStartCampaign"/>
-            <Button fx:id="btnCloturerSession" text="✅ Valider &amp; Clôturer l'inventaire"
-                    style="-fx-background-color: #16A34A; -fx-text-fill: white; -fx-font-weight: 700; -fx-background-radius: 10px; -fx-padding: 9px 16px; -fx-cursor: hand;"
-                    onAction="#handleCloturerSession" visible="false" managed="false"/>
-            <Button fx:id="btnAnnulerSession" text="✕ Abandonner la session" styleClass="btn-danger-outline"
-                    onAction="#handleAnnulerSession" visible="false" managed="false"/>
-            <Button fx:id="btnExportCsv" text="📤 Exporter CSV" styleClass="btn-outline"
-                    onAction="#handleExportCsv"/>
+            <!-- Actions de Session (adaptatives) -->
+            <FlowPane hgap="8" vgap="6" alignment="CENTER_RIGHT">
+                <Button text="🔄 Actualiser" styleClass="btn-outline"
+                        onAction="#loadData"/>
+                <Button fx:id="btnStartCampaign" text="🚀 Démarrer un inventaire" styleClass="btn-blue"
+                        onAction="#handleStartCampaign"/>
+                <Button fx:id="btnCloturerSession" text="✅ Valider &amp; Clôturer l'inventaire"
+                        style="-fx-background-color: #16A34A; -fx-text-fill: white; -fx-font-weight: 700; -fx-background-radius: 10px; -fx-padding: 9px 16px; -fx-cursor: hand;"
+                        onAction="#handleCloturerSession" visible="false" managed="false"/>
+                <Button fx:id="btnAnnulerSession" text="✕ Abandonner la session" styleClass="btn-danger-outline"
+                        onAction="#handleAnnulerSession" visible="false" managed="false"/>
+                <Button fx:id="btnExportCsv" text="📤 Exporter CSV" styleClass="btn-outline"
+                        onAction="#handleExportCsv"/>
+            </FlowPane>
         </HBox>
 
         <!-- ── 2. Bandeau d'état de la Session (Gel de stock actif / inactif) ── -->
@@ -75,7 +77,7 @@
                 <Label text="👤" styleClass="kpi-icon-box-blue"/>
                 <VBox spacing="2">
                     <Label text="En prêt (Justifiés)" styleClass="kpi-title"/>
-                    <Label fx:id="lblPretCount" text="0 (0%)" styleClass="kpi-value" style="-fx-text-fill: #1A66FF;"/>
+                    <Label fx:id="lblPretCount" text="0 (0%)" styleClass="kpi-value" style="-fx-text-fill: #2A5C8A;"/>
                 </VBox>
             </HBox>
 
@@ -96,7 +98,7 @@
                 <Label text="Progression de la campagne" styleClass="card-title"/>
                 <ProgressBar fx:id="progressBar" maxWidth="Infinity" prefHeight="12" progress="0"/>
                 <Label fx:id="lblProgressPercent" text="0% (0 / 0 vérifiés)"
-                       style="-fx-font-size: 11.5px; -fx-text-fill: #1A66FF; -fx-font-weight: 700;"/>
+                       style="-fx-font-size: 11.5px; -fx-text-fill: #1E5139; -fx-font-weight: 700;"/>
             </VBox>
 
             <!-- Carte Scan Douchette -->
@@ -110,7 +112,7 @@
                             onAction="#handleScanSubmit"/>
                 </HBox>
                 <Label fx:id="lblFeedback" text="💡 Positionnez la douchette sur les livres des étagères du périmètre."
-                       style="-fx-font-size: 11.5px; -fx-text-fill: #1A66FF; -fx-font-weight: 600;"/>
+                       style="-fx-font-size: 11.5px; -fx-text-fill: #1E5139; -fx-font-weight: 600;"/>
             </VBox>
         </HBox>
 
@@ -134,7 +136,7 @@
         </HBox>
 
         <!-- ── 6. Tableau des exemplaires du récolement ─────────────────────── -->
-        <TableView fx:id="recolementTable" VBox.vgrow="ALWAYS" minHeight="240">
+        <TableView fx:id="recolementTable" VBox.vgrow="ALWAYS" minHeight="150">
             <columns>
                 <TableColumn fx:id="colId" text="EXEMPLAIRE" prefWidth="95"/>
                 <TableColumn fx:id="colTitre" text="LIVRE (TITRE &amp; AUTEUR)" prefWidth="260"/>

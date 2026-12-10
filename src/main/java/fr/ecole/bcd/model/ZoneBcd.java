@@ -85,6 +85,11 @@ public class ZoneBcd {
     public String getId() { return id; }
     public Integer getNumero() { return numero; }
     public boolean hasNumero() { return numero != null; }
+    /** Retourne le code affiché de la zone (ex. {@code "1"}, {@code "3A"}, {@code "8"}). */
+    public String getDisplayCode() {
+        if (!hasNumero()) return "";
+        return id.toUpperCase(java.util.Locale.ROOT);
+    }
     public String getNom() { return nom; }
     public String getNomCourt() { return nomCourt; }
     public String getTypeLabel() { return typeLabel; }
@@ -128,6 +133,7 @@ public class ZoneBcd {
         if (typeLabel.toLowerCase().contains(q)) return true;
         if (cotePrefix.toLowerCase().contains(q)) return true;
         if (motsCles.contains(q)) return true;
+        if (id.equalsIgnoreCase(q)) return true;
         if (numero != null && String.valueOf(numero).equals(q)) return true;
         for (FaceBcd face : faces) {
             if (face.side().toLowerCase().contains(q) || face.content().toLowerCase().contains(q)) {

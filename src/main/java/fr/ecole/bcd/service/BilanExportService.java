@@ -143,7 +143,7 @@ public class BilanExportService {
         html.append("  <div class=\"header\">\n");
         html.append("    <div>\n");
         html.append("      <div class=\"title\">🧺 Prêt de série / Panier de classe</div>\n");
-        html.append("      <div class=\"subtitle\">BCD Express — Guichet de prêt de bibliothèque scolaire</div>\n");
+        html.append("      <div class=\"subtitle\">BCD Albert Camus — Guichet de prêt de bibliothèque scolaire</div>\n");
         html.append("    </div>\n");
         html.append("    <div class=\"badge-school\">ÉCOLE ALBERT CAMUS PASTEUR — MEUDON</div>\n");
         html.append("  </div>\n");
@@ -368,7 +368,7 @@ public class BilanExportService {
         csv.append("\uFEFF");
 
         // 1. Synthèse globale
-        csv.append("--- BILAN D'ACTIVITE BCD EXPRESS - ECOLE ALBERT CAMUS PASTEUR (MEUDON) ---\n");
+        csv.append("--- BILAN D'ACTIVITE BCD ALBERT CAMUS - ECOLE ALBERT CAMUS PASTEUR (MEUDON) ---\n");
         csv.append("Date du rapport;").append(LocalDate.now().format(DATE_FMT)).append("\n");
         csv.append("Total prêts historiques;").append(bilan.getTotalPretsHistorique()).append("\n");
         csv.append("Emprunts actuellement en cours;").append(bilan.getPretsEnCours()).append("\n");

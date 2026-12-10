@@ -11,7 +11,7 @@ import java.util.List;
  *
  * <p>Cette classe gère la persistance, la recherche textuelle plein texte pondérée,
  * les réassignations d'ISBN, ainsi que les opérations d'agrégation liées aux fiches
- * bibliographiques du catalogue BCD Express. Elle applique des politiques de gestion
+ * bibliographiques du catalogue BCD Albert Camus. Elle applique des politiques de gestion
  * avancées :</p>
  * <ul>
  *   <li>Insertion idempotente via {@code INSERT OR IGNORE} pour prévenir les doublons lors des scans successifs.</li>
@@ -59,8 +59,8 @@ public class LivreDao {
         String theme = fr.ecole.bcd.service.LivreClassificationService.normalizeTheme(rawTheme);
         String niveau = fr.ecole.bcd.service.LivreClassificationService.normalizeNiveau(livre.getNiveau());
 
-        String sql = "INSERT OR IGNORE INTO livres (isbn, titre, auteur, editeur, couverture_url, genre, theme, niveau, description, dewey, page_count, sujets_api, age_api) "
-                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT OR IGNORE INTO livres (isbn, titre, auteur, editeur, couverture_url, genre, theme, niveau, description, dewey, page_count, sujets_api, age_api, format_cm) "
+                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
             ps.setString(1, livre.getIsbn());
@@ -76,6 +76,7 @@ public class LivreDao {
             ps.setInt(11, livre.getPageCount());
             ps.setString(12, livre.getSujetsApi() != null ? livre.getSujetsApi() : "");
             ps.setString(13, livre.getAgeApi() != null ? livre.getAgeApi() : "");
+            ps.setString(14, livre.getFormatCm());
             return ps.executeUpdate() > 0;
         }
     }
@@ -91,13 +92,30 @@ public class LivreDao {
      * @return le livre trouvé, ou {@code null} s'il n'existe pas
      */
     public Livre findByIsbn(String isbn) throws SQLException {
+        if (isbn == null || isbn.isBlank()) return null;
+        String trimmed = isbn.trim();
         String sql = "SELECT * FROM livres WHERE isbn = ?";
 
         try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
-            ps.setString(1, isbn);
+            ps.setString(1, trimmed);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return mapRow(rs);
+                }
+            }
+        }
+
+        // Repli insensible à la casse / aux tirets (ex. '209275033X' -> '209275033x', 'CAMUS0812' -> 'CAMUS-0812')
+        String stripped = trimmed.toUpperCase(java.util.Locale.ROOT).replaceAll("[^0-9A-Z]", "");
+        if (!stripped.isEmpty()) {
+            String fallbackSql = "SELECT * FROM livres WHERE LOWER(isbn) = LOWER(?) OR REPLACE(UPPER(isbn), '-', '') = ? LIMIT 1";
+            try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(fallbackSql)) {
+                ps.setString(1, trimmed);
+                ps.setString(2, stripped);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        return mapRow(rs);
+                    }
                 }
             }
         }
@@ -456,7 +474,7 @@ public class LivreDao {
 
         String sql = "UPDATE livres SET titre = ?, auteur = ?, editeur = ?, couverture_url = ?, "
                    + "genre = ?, theme = ?, niveau = ?, description = ?, "
-                   + "dewey = ?, page_count = ?, sujets_api = ?, age_api = ? "
+                   + "dewey = ?, page_count = ?, sujets_api = ?, age_api = ?, format_cm = ? "
                    + "WHERE isbn = ?";
 
         try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
@@ -472,7 +490,21 @@ public class LivreDao {
             ps.setInt(10, livre.getPageCount());
             ps.setString(11, livre.getSujetsApi() != null ? livre.getSujetsApi() : "");
             ps.setString(12, livre.getAgeApi() != null ? livre.getAgeApi() : "");
-            ps.setString(13, livre.getIsbn());
+            ps.setString(13, livre.getFormatCm());
+            ps.setString(14, livre.getIsbn());
+            ps.executeUpdate();
+        }
+    }
+
+    /**
+     * Met à jour uniquement les dimensions physiques en cm d'un ouvrage identifié par son ISBN.
+     */
+    public void updateFormatCm(String isbn, String formatCm) throws SQLException {
+        if (isbn == null || isbn.isBlank()) return;
+        String sql = "UPDATE livres SET format_cm = ? WHERE isbn = ?";
+        try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
+            ps.setString(1, formatCm != null ? formatCm.trim() : "");
+            ps.setString(2, isbn.trim());
             ps.executeUpdate();
         }
     }
@@ -510,8 +542,8 @@ public class LivreDao {
 
             Livre existingTarget = findByIsbn(newIsbn);
             if (existingTarget == null) {
-                String insertSql = "INSERT INTO livres (isbn, titre, auteur, editeur, couverture_url, genre, theme, niveau, description, dewey, page_count, sujets_api, age_api) "
-                                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                String insertSql = "INSERT INTO livres (isbn, titre, auteur, editeur, couverture_url, genre, theme, niveau, description, dewey, page_count, sujets_api, age_api, format_cm) "
+                                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
                 try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
                     ps.setString(1, newIsbn);
                     ps.setString(2, updatedLivre.getTitre());
@@ -526,12 +558,13 @@ public class LivreDao {
                     ps.setInt(11, updatedLivre.getPageCount());
                     ps.setString(12, updatedLivre.getSujetsApi() != null ? updatedLivre.getSujetsApi() : "");
                     ps.setString(13, updatedLivre.getAgeApi() != null ? updatedLivre.getAgeApi() : "");
+                    ps.setString(14, updatedLivre.getFormatCm());
                     ps.executeUpdate();
                 }
             } else {
                 String updateSql = "UPDATE livres SET titre = ?, auteur = ?, editeur = ?, couverture_url = ?, "
                                  + "genre = ?, theme = ?, niveau = ?, description = ?, "
-                                 + "dewey = ?, page_count = ?, sujets_api = ?, age_api = ? WHERE isbn = ?";
+                                 + "dewey = ?, page_count = ?, sujets_api = ?, age_api = ?, format_cm = ? WHERE isbn = ?";
                 try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
                     ps.setString(1, updatedLivre.getTitre());
                     ps.setString(2, updatedLivre.getAuteur());
@@ -545,7 +578,8 @@ public class LivreDao {
                     ps.setInt(10, updatedLivre.getPageCount());
                     ps.setString(11, updatedLivre.getSujetsApi() != null ? updatedLivre.getSujetsApi() : "");
                     ps.setString(12, updatedLivre.getAgeApi() != null ? updatedLivre.getAgeApi() : "");
-                    ps.setString(13, newIsbn);
+                    ps.setString(13, updatedLivre.getFormatCm());
+                    ps.setString(14, newIsbn);
                     ps.executeUpdate();
                 }
             }
@@ -816,6 +850,12 @@ public class LivreDao {
             l.setAgeApi(age != null ? age : "");
         } catch (SQLException ignored) {
             l.setAgeApi("");
+        }
+        try {
+            String fmt = rs.getString("format_cm");
+            l.setFormatCm(fmt != null ? fmt : "");
+        } catch (SQLException ignored) {
+            l.setFormatCm("");
         }
         return l;
     }

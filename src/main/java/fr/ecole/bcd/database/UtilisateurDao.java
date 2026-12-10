@@ -11,7 +11,7 @@ import java.util.List;
  * Objet d'accès aux données (DAO) pour la table relationnelle {@code utilisateurs}.
  *
  * <p>Cette classe centralise l'ensemble des opérations CRUD (Création, Lecture, Mise à jour,
- * Suppression) et des requêtes de filtrage relatives aux abonnés de la bibliothèque scolaire BCD Express.
+ * Suppression) et des requêtes de filtrage relatives aux abonnés de la bibliothèque scolaire BCD Albert Camus.
  * Elle prend en charge :</p>
  * <ul>
  *   <li>L'enregistrement et la mise à jour des usagers (élèves et enseignants).</li>

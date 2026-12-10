@@ -1,5 +1,5 @@
 /**
- * Contrôleurs JavaFX pour les écrans et onglets de l'application BCD Express.
+ * Contrôleurs JavaFX pour les écrans et onglets de l'application BCD Albert Camus.
  * <p>
  * Chaque contrôleur fait le lien entre la vue FXML déclarative, les composants
  * graphiques AtlantaFX et la couche service / DAO sous-jacente.

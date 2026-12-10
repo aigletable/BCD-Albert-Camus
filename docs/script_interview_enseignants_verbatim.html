@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Script d'Entretien Mot-à-Mot (Façon Script Téléphonique) — Enseignants</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #475569;
+            --success: #16a34a;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --border: #e2e8f0;
+            --say-bg: #eff6ff;
+            --listen-bg: #f0fdf4;
+            --branch-bg: #fffbeb;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            margin: 0;
+            padding: 24px 16px;
+        }
+        .container {
+            max-width: 820px;
+            margin: 0 auto;
+            background: var(--card);
+            padding: 36px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+            border: 1px solid var(--border);
+        }
+        .pill-badge {
+            display: inline-block;
+            background: #dbeafe;
+            color: #1e40af;
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+        }
+        h1 {
+            color: #1e293b;
+            font-size: 24px;
+            margin: 0 0 8px 0;
+        }
+        .subtitle {
+            color: var(--secondary);
+            font-size: 14px;
+            margin: 0 0 24px 0;
+        }
+        .section-header {
+            background: #1e293b;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 15px;
+            margin-top: 32px;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .q-card {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 16px;
+            background: #fff;
+        }
+        .q-num {
+            font-weight: 800;
+            color: var(--primary);
+            font-size: 15px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .say-box {
+            background: var(--say-bg);
+            border-left: 4px solid var(--primary);
+            padding: 12px 14px;
+            border-radius: 0 6px 6px 0;
+            font-size: 15px;
+            font-weight: 500;
+            color: #1e3a8a;
+            margin-bottom: 10px;
+        }
+        .say-label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--primary-dark);
+            margin-bottom: 4px;
+            display: block;
+        }
+        .listen-box {
+            background: var(--listen-bg);
+            border-left: 4px solid var(--success);
+            padding: 10px 14px;
+            border-radius: 0 6px 6px 0;
+            font-size: 13px;
+            color: #14532d;
+            margin-bottom: 8px;
+        }
+        .listen-label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #15803d;
+            margin-bottom: 4px;
+            display: block;
+        }
+        .branch-box {
+            background: var(--branch-bg);
+            border-left: 4px solid var(--warning);
+            padding: 10px 14px;
+            border-radius: 0 6px 6px 0;
+            font-size: 13px;
+            color: #78350f;
+            margin-top: 8px;
+        }
+        .notes-line {
+            border-bottom: 1px dashed #cbd5e1;
+            height: 24px;
+            margin-top: 6px;
+        }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+            .q-card { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <span class="pill-badge">Script d'appel / Enquête terrain</span>
+    <h1>Script d'Entretien Mot-à-Mot — Enseignants</h1>
+    <p class="subtitle">À suivre pas à pas comme un téléacteur • Durée : 15 à 20 min chrono</p>
+
+    <!-- ACCROCHE -->
+    <div class="q-card" style="border: 2px solid #93c5fd; background: #f8fafc;">
+        <span class="say-label">🟢 L'ACCROCHE (À lire tel quel — 30 secondes)</span>
+        <div style="font-size: 15px; color: #1e293b; line-height: 1.6;">
+            « Salut / Bonjour <strong>[Prénom]</strong>, merci de m'accorder ces quelques minutes.<br>
+            Comme tu le sais, je travaille sur la BCD pour faciliter la vie de toute l'école.<br>
+            Mon but aujourd'hui, ce n'est pas de te vendre un logiciel ni d'évaluer tes compétences : <strong>c'est moi qui viens apprendre de toi</strong>.<br>
+            Tu es libre d'être 100 % honnête et de critiquer : plus tu seras cash, plus ça m'aidera à créer un outil qui te fera vraiment gagner du temps ! »
+        </div>
+    </div>
+
+    <!-- PARTIE 1 -->
+    <div class="section-header">
+        <span>🗣️ PARTIE 1 : Les Freins & La BCD de rêve (Hors Écran)</span>
+        <span>⏱️ 7 min</span>
+    </div>
+
+    <!-- Q1 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 1 • Le premier frein</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis mot à mot :</span>
+            « Pour commencer : honnêtement, quand tu dois emmener ta classe en BCD (ou quand tu renonces à y aller), c'est quoi le tout premier truc qui te freine ou te fatigue d'avance ? »
+        </div>
+        <div class="listen-box">
+            <span class="listen-label">👂 Tu écoutes & coches :</span>
+            [ ] Le bruit / la discipline avec 25-30 élèves<br>
+            [ ] Le manque de temps sur le programme scolaire<br>
+            [ ] Les livres mal rangés / introuvables<br>
+            [ ] La peur que les élèves abîment ou mélangent tout
+        </div>
+        <div class="branch-box">
+            <strong>🔄 Si la personne hésite, tu relances :</strong><br>
+            « Est-ce que c'est plutôt la gestion du groupe d'élèves, ou plutôt la logistique des livres qui te pèse ? »
+        </div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 2 • Le choix des livres</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis mot à mot :</span>
+            « Quand tes élèves sont dans la BCD, comment font-ils pour choisir ? Est-ce qu'ils trouvent facilement ou est-ce qu'ils errent sans savoir quoi prendre ? »
+        </div>
+        <div class="listen-box">
+            <span class="listen-label">👂 Ce que tu notes :</span>
+            Types de livres demandés (BD, mangas, dinosaures...) ou blocages des petits lecteurs.
+            <div class="notes-line"></div>
+        </div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 3 • Les emprunts à la maison (Clé !)</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis mot à mot :</span>
+            « Concernant les sorties de livres : est-ce que tes élèves ont le droit d'emporter des livres chez eux le soir ou le week-end ? »
+        </div>
+        <div class="branch-box">
+            <strong>👉 SI ELLE DIT « NON » :</strong><br>
+            « Qu'est-ce qui te fait le plus peur là-dedans ? La perte définitive, les livres abîmés, ou devoir courir après les parents ? Qu'est-ce qu'il faudrait pour que tu aies envie de le faire en toute confiance ? »
+        </div>
+        <div class="branch-box" style="margin-top: 6px;">
+            <strong>👉 SI ELLE DIT « OUI » :</strong><br>
+            « Comment tu gères le suivi aujourd'hui (cahier papier, Excel) ? Qu'est-ce qui te prend le plus la tête dans ce système ? »
+        </div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 4 • La BCD idéale</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis mot à mot :</span>
+            « Si on te donnait une baguette magique pour la BCD d'Albert Camus d'ici 6 mois, à quoi ressemblerait le rituel idéal de ta classe ? »
+        </div>
+        <div class="listen-box">
+            <span class="listen-label">👂 Ce que tu notes :</span>
+            <div class="notes-line"></div>
+        </div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 5 • L'action magique de l'ordinateur</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis mot à mot :</span>
+            « Si un ordinateur dans la BCD pouvait faire UNE SEULE chose magique à ta place pour t'enlever une épine du pied, ce serait quoi ? »
+        </div>
+        <div class="listen-box">
+            <span class="listen-label">👂 Ce que tu notes :</span>
+            <div class="notes-line"></div>
+        </div>
+    </div>
+
+    <!-- PARTIE 2 -->
+    <div class="section-header">
+        <span>💻 PARTIE 2 : Le Crash-Test de l'Application (Devant l'Écran)</span>
+        <span>⏱️ 8 min</span>
+    </div>
+
+    <div class="q-card" style="border: 2px solid #fed7aa; background: #fffaf5;">
+        <span class="say-label" style="color: #c2410c;">🟡 LA TRANSITION (À dire avant d'allumer l'écran)</span>
+        <div style="font-size: 14px; color: #7c2d12; line-height: 1.5;">
+            « Super ! Maintenant, viens 5 minutes devant l'écran avec moi.<br>
+            On a commencé à développer un logiciel. <strong>Règle absolue : tu ne peux PAS faire d'erreur.</strong> Si tu es bloqué(e), c'est que l'écran est mal fait, pas toi !<br>
+            Je ne vais rien toucher. Fais comme si j'étais invisible et dis-moi tout ce qui te passe par la tête à voix haute. »
+        </div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 6 (Mission 1) • Prêter un livre</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis (en tendant un vrai livre BCD) :</span>
+            « Imagine que Lucas, un élève de ta classe, veuille emprunter ce livre pour chez lui. Montre-moi comment tu enregistres son prêt sur l'écran. »
+        </div>
+        <div class="listen-box">
+            <span class="listen-label">👁️ Ce que tu observes silencieusement (ne pas aider) :</span>
+            Cherche-t-elle l'élève d'abord ou le livre ? Trouve-t-elle le champ du code-barres ? Comprend-elle la validation ?
+            <div class="notes-line"></div>
+        </div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 7 (Mission 2) • La malle de classe</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis :</span>
+            « Maintenant, tu commences un projet sur [les Contes / l'Histoire] et tu veux sélectionner 10 livres d'un coup pour les emmener dans ta classe pendant 3 semaines. Tu cliques où ? »
+        </div>
+        <div class="listen-box">
+            <span class="listen-label">👁️ Ce que tu observes :</span>
+            Clique-t-elle sur Catalogue ou Mallettes ? Comprend-elle les filtres ?
+            <div class="notes-line"></div>
+        </div>
+    </div>
+
+    <!-- Q8 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 8 (Mission 3) • Trouver un livre dans la BCD</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis :</span>
+            « Un élève te demande : "Maître / Maîtresse, où sont les BD d'Astérix ?". Comment tu fais avec le logiciel pour lui montrer où aller dans la pièce ? »
+        </div>
+        <div class="listen-box">
+            <span class="listen-label">👁️ Ce que tu observes :</span>
+            Regarde-t-elle la maquette 3D ? Comprend-elle l'orientation ou la cote ?
+            <div class="notes-line"></div>
+        </div>
+    </div>
+
+    <!-- PARTIE 3 -->
+    <div class="section-header">
+        <span>💬 PARTIE 3 : Le Bilan Cash & Idées</span>
+        <span>⏱️ 5 min</span>
+    </div>
+
+    <!-- Q9 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 9 • L'incompréhension majeure</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis :</span>
+            « Quand tu as essayé d'utiliser l'écran, à quel moment ce que tu avais en tête était le plus différent de ce que le logiciel te demandait de faire ? »
+        </div>
+        <div class="listen-box">
+            <div class="notes-line"></div>
+        </div>
+    </div>
+
+    <!-- Q10 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 10 • Le grand nettoyage</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis :</span>
+            « Si tu avais le pouvoir d'effacer 2 boutons ou un onglet entier que tu trouves trop compliqué ou inutile, tu supprimerais quoi ? »
+        </div>
+        <div class="listen-box">
+            <div class="notes-line"></div>
+        </div>
+    </div>
+
+    <!-- Q11 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 11 • La page d'accueil rêvée</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis :</span>
+            « Dès qu'on allume l'écran le matin, qu'est-ce que tu aimerais voir directement : le plan 3D de la pièce, des couvertures de livres façon catalogue, ou juste le tableau de bord de ta classe ? »
+        </div>
+        <div class="listen-box">
+            <div class="notes-line"></div>
+        </div>
+    </div>
+
+    <!-- Q12 -->
+    <div class="q-card">
+        <div class="q-num">QUESTION 12 • La note de confiance</div>
+        <div class="say-box">
+            <span class="say-label">🗣️ Tu dis :</span>
+            « Sur une échelle de 1 à 10 : à quel point te sentirais-tu capable d'utiliser ça chaque semaine sans aide ? Qu'est-ce qui manque pour qu'on atteigne un 10 ? »
+        </div>
+        <div class="listen-box">
+            <div class="notes-line"></div>
+        </div>
+    </div>
+
+    <!-- CONCLUSION -->
+    <div class="q-card" style="border: 2px solid #86efac; background: #f0fdf4;">
+        <span class="say-label" style="color: #15803d;">🔴 CONCLUSION (Pour finir avec le sourire — 15 secondes)</span>
+        <div style="font-size: 14px; color: #14532d; line-height: 1.5;">
+            « Un immense merci <strong>[Prénom]</strong> pour ta franchise.<br>
+            Grâce à tes remarques, on va complètement simplifier ce qui coince pour que la BCD devienne un plaisir et pas une corvée administrative. Je te tiens au courant dès que la nouvelle version est prête ! »
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

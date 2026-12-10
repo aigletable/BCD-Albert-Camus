@@ -6,7 +6,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -129,13 +128,12 @@ public final class CoverHelper {
         innerBorder.setStroke(Color.rgb(255, 255, 255, 0.25));
         innerBorder.setStrokeWidth(1);
 
-        // Contenu texte & picto
-        VBox textBox = new VBox(height > 100 ? 6 : 2);
+        // Contenu texte & picto vectoriel multiplateforme
+        VBox textBox = new VBox(height > 100 ? 6 : 3);
         textBox.setAlignment(Pos.CENTER);
         textBox.setPadding(new Insets(height > 100 ? 12 : 6, 8, height > 100 ? 12 : 6, Math.max(8, width * 0.12)));
 
-        Label iconLbl = new Label(style.icon());
-        iconLbl.setStyle("-fx-font-size: " + (height > 100 ? "26px" : "15px") + "; -fx-text-fill: white;");
+        Node iconNode = IconHelper.createGenreIcon(genre, nonRenseigne, height > 100 ? 28 : 16);
 
         Label titleLbl = new Label(titre);
         titleLbl.setWrapText(true);
@@ -147,16 +145,16 @@ public final class CoverHelper {
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
-        Label authorLbl = new Label(nonRenseigne ? "⚠️ À renseigner !" : (auteur.isBlank() ? "Albert Camus" : auteur));
+        Label authorLbl = new Label(nonRenseigne ? "À renseigner !" : (auteur.isBlank() ? "Albert Camus" : auteur));
         authorLbl.setWrapText(true);
         authorLbl.setAlignment(Pos.CENTER);
         authorLbl.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
         authorLbl.setStyle("-fx-text-fill: rgba(255,255,255,0.85); -fx-font-size: " + (height > 100 ? "9.5px" : "7.5px") + "; -fx-font-weight: 600;");
 
         if (height > 100) {
-            textBox.getChildren().addAll(iconLbl, titleLbl, spacer, authorLbl);
+            textBox.getChildren().addAll(iconNode, titleLbl, spacer, authorLbl);
         } else {
-            textBox.getChildren().addAll(iconLbl, titleLbl);
+            textBox.getChildren().addAll(iconNode, titleLbl);
         }
 
         StackPane root = new StackPane(bg, spine, innerBorder, textBox);

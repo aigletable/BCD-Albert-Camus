@@ -6,14 +6,14 @@
     <modelVersion>4.0.0</modelVersion>
 
     <!-- ================================================================== -->
-    <!--  BCD Express – Gestion de la bibliothèque d'école primaire         -->
+    <!--  BCD Albert Camus – Gestion de la bibliothèque d'école primaire    -->
     <!-- ================================================================== -->
     <groupId>fr.ecole.bcd</groupId>
     <artifactId>bcd-express</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <name>BCD Express</name>
+    <name>BCD Albert Camus</name>
     <description>
         Application de bureau JavaFX pour la gestion de la BCD
         (Bibliothèque Centre Documentaire) d'une école primaire.
@@ -55,27 +55,18 @@
     <!-- ================================================================== -->
     <dependencies>
 
-        <!-- ── JavaFX ─────────────────────────────────────────────────── -->
-        <!-- Contrôles UI (Button, TextField, TableView, TabPane…) -->
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-controls</artifactId>
-            <version>${javafx.version}</version>
-        </dependency>
-
-        <!-- Chargement des fichiers FXML -->
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-fxml</artifactId>
-            <version>${javafx.version}</version>
-        </dependency>
-
         <!-- ── AtlantaFX ──────────────────────────────────────────────── -->
         <!-- Thème flat / moderne appliqué via Application.setUserAgentStylesheet() -->
         <dependency>
             <groupId>io.github.mkpaz</groupId>
             <artifactId>atlantafx-base</artifactId>
             <version>${atlantafx.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- ── SQLite JDBC ────────────────────────────────────────────── -->
@@ -92,6 +83,25 @@
             <groupId>org.json</groupId>
             <artifactId>json</artifactId>
             <version>${orgjson.version}</version>
+        </dependency>
+
+        <!-- ── JavaFX ─────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+
+        <!-- ── ZXing Core (QR Code appairage Douchette Téléphone) ──────── -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
         </dependency>
 
     </dependencies>
@@ -139,6 +149,7 @@
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>${main.class}</mainClass>
                                 </transformer>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                             </transformers>
                             <!-- Évite les erreurs de signature sur les JARs signés -->
                             <filters>

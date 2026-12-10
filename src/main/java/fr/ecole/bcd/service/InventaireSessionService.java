@@ -508,7 +508,7 @@ public class InventaireSessionService {
         StringBuilder html = new StringBuilder();
         html.append("<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n");
         html.append("  <meta charset=\"UTF-8\">\n");
-        html.append("  <title>Procès-Verbal d'Inventaire — BCD Express</title>\n");
+        html.append("  <title>Procès-Verbal d'Inventaire — BCD Albert Camus</title>\n");
         html.append("  <style>\n");
         html.append("    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #F8FAFC; color: #0F172A; margin: 0; padding: 30px; }\n");
         html.append("    .container { max-width: 960px; margin: 0 auto; background: #FFFFFF; border-radius: 14px; box-shadow: 0 4px 18px rgba(15,23,42,0.06); padding: 36px; border: 1px solid #E2E8F0; }\n");
@@ -543,7 +543,7 @@ public class InventaireSessionService {
         html.append("  <div class=\"header\">\n");
         html.append("    <div>\n");
         html.append("      <h1 class=\"school-title\">École Albert Camus Pasteur — Meudon</h1>\n");
-        html.append("      <div class=\"school-sub\">Procès-Verbal de Récolement &amp; Inventaire BCD Express • Rapprochement de Stock</div>\n");
+        html.append("      <div class=\"school-sub\">Procès-Verbal de Récolement &amp; Inventaire BCD Albert Camus • Rapprochement de Stock</div>\n");
         html.append("    </div>\n");
         html.append("    <div class=\"badge-session\">SESSION #").append(session.getId()).append(" • ").append(session.getPerimetreLibelle()).append("</div>\n");
         html.append("  </div>\n");

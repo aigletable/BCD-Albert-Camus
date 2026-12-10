@@ -7,7 +7,7 @@
 <?import javafx.scene.layout.*?>
 
 <!--
-    Onglet Plan 3D de la BCD & Emplacement des Livres — BCD Express
+    Onglet Plan 3D de la BCD & Emplacement des Livres — BCD Albert Camus
     Design 100% fidèle au prototype web :
     - En-tête : Titre + Badge Prototype + Actions (Assistant Douchette, Étiquettes, Vue Web 3D)
     - Bandeau d'intention Prototype jaune
@@ -22,15 +22,12 @@
 
     <VBox spacing="14" styleClass="tab-content">
 
-        <!-- ── 1. En-tête de l'onglet avec tag PROTOTYPE ── -->
+        <!-- ── 1. En-tête du Grand Plan 3D ── -->
         <HBox spacing="12" alignment="CENTER_LEFT" styleClass="map3d-header">
             <VBox spacing="3" HBox.hgrow="ALWAYS">
-                <HBox spacing="10" alignment="CENTER_LEFT">
-                    <Label text="🗺️  Plan 3D de la BCD &amp; Emplacement des Livres" styleClass="screen-title"/>
-                    <Label text="💡 PROTOTYPE / IDÉE EN TEST" styleClass="map3d-prototype-pill"/>
-                </HBox>
-                <Label text="Modélisation spatiale interactive fidèle aux étagères et îlots réels de la BCD Albert Camus • Repérage de rayon et reclassement douchette"
-                       styleClass="screen-subtitle"/>
+                <Label text="🗺️  Grand Plan 3D de la BCD Albert Camus" styleClass="screen-title"/>
+                <Label text="Modélisation interactive des 16 meubles &amp; zones de la bibliothèque • Cliquez sur un meuble ou bipez un livre"
+                       styleClass="detail-meta"/>
             </VBox>
 
             <HBox spacing="8" alignment="CENTER_RIGHT">
@@ -41,17 +38,6 @@
                 <Button fx:id="btnOuvrirVueWeb" text="🌐 Vue Web 3D (Three.js)"
                         styleClass="btn-outline" onAction="#handleOpenVueWeb"/>
             </HBox>
-        </HBox>
-
-        <!-- ── 2. Bandeau explicatif : Note d'intention Prototype / Idée ── -->
-        <HBox spacing="10" alignment="CENTER_LEFT" styleClass="map3d-banner-intention">
-            <Label text="💡" style="-fx-font-size: 20px;"/>
-            <VBox spacing="2" HBox.hgrow="ALWAYS">
-                <Label text="Note d'intention (Concept exploratoire) :"
-                       style="-fx-font-weight: 800; -fx-text-fill: #92400E; -fx-font-size: 12.5px;"/>
-                <Label text="Cet onglet est un prototype pour tester l'idée d'une carte 3D interactive de la bibliothèque avec chaque étagère identifiée (Romans Séries, Docs Histoire, Îlots, Biblio verte, Bac BD, Bacs CP/CE1, etc.) pour guider les élèves et bénévoles."
-                       wrapText="true" style="-fx-text-fill: #92400E; -fx-font-size: 12px;"/>
-            </VBox>
         </HBox>
 
         <!-- ── 3. Barre de recherche rapide & filtres de rayons ── -->
@@ -74,7 +60,7 @@
             <ScrollPane fitToHeight="true" vbarPolicy="NEVER" hbarPolicy="AS_NEEDED"
                         style="-fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0;">
                 <HBox fx:id="pillsContainer" spacing="6" alignment="CENTER_LEFT">
-                    <Button fx:id="pillAll" text="Tous les espaces (11)" styleClass="map3d-pill, map3d-pill-active" onAction="#handleFilterAll"/>
+                    <Button fx:id="pillAll" text="Tous les espaces (16)" styleClass="map3d-pill, map3d-pill-active" onAction="#handleFilterAll"/>
                     <Button fx:id="pillShelves" text="🟩 Étagères murales" styleClass="map3d-pill" onAction="#handleFilterShelves"/>
                     <Button fx:id="pillIlots" text="🏛️ Îlots centraux" styleClass="map3d-pill" onAction="#handleFilterIlots"/>
                     <Button fx:id="pillBins" text="🟥 Bacs à livres" styleClass="map3d-pill" onAction="#handleFilterBins"/>
@@ -110,7 +96,7 @@
                         <Button fx:id="btnZoomOut" text="🔍-" onAction="#handleZoomOut" styleClass="map3d-tool-btn"/>
                         <ToggleButton fx:id="btnToggleLabels" text="🏷️ Étiquettes : OUI" selected="true"
                                       onAction="#handleToggleLabels" styleClass="map3d-tool-btn"/>
-                        <Button fx:id="btnToggleAmbiance" text="💡 Jour" onAction="#handleToggleAmbiance"
+                        <Button fx:id="btnToggleAmbiance" text="☀️ Jour" onAction="#handleToggleAmbiance"
                                 styleClass="map3d-tool-btn"/>
                     </HBox>
 
@@ -141,20 +127,20 @@
                         </StackPane.margin>
                         <HBox spacing="14" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" fillHeight="false">
                             <HBox spacing="6" alignment="CENTER_LEFT" fillHeight="false">
-                                <Region styleClass="map3d-swatch-blue" minWidth="12" minHeight="12" prefWidth="12" prefHeight="12" maxWidth="12" maxHeight="12"/>
-                                <Label text="Bleu : Romans &amp; Séries" styleClass="map3d-hint-text"/>
+                                <Region styleClass="map3d-swatch-orange" minWidth="12" minHeight="12" prefWidth="12" prefHeight="12" maxWidth="12" maxHeight="12"/>
+                                <Label text="Étagères Jaunes (Romans, Albums, Contes)" styleClass="map3d-hint-text"/>
                             </HBox>
                             <HBox spacing="6" alignment="CENTER_LEFT" fillHeight="false">
                                 <Region styleClass="map3d-swatch-green" minWidth="12" minHeight="12" prefWidth="12" prefHeight="12" maxWidth="12" maxHeight="12"/>
-                                <Label text="Vert : Documentaires &amp; Sciences" styleClass="map3d-hint-text"/>
+                                <Label text="Biblio Verte &amp; Bac Jeux" styleClass="map3d-hint-text"/>
+                            </HBox>
+                            <HBox spacing="6" alignment="CENTER_LEFT" fillHeight="false">
+                                <Region styleClass="map3d-swatch-blue" minWidth="12" minHeight="12" prefWidth="12" prefHeight="12" maxWidth="12" maxHeight="12"/>
+                                <Label text="Bureau PC (Vous êtes ici) &amp; Tapis" styleClass="map3d-hint-text"/>
                             </HBox>
                             <HBox spacing="6" alignment="CENTER_LEFT" fillHeight="false">
                                 <Region styleClass="map3d-swatch-red" minWidth="12" minHeight="12" prefWidth="12" prefHeight="12" maxWidth="12" maxHeight="12"/>
-                                <Label text="Rouge : Bacs BD, CP/CE1 &amp; Nouveautés" styleClass="map3d-hint-text"/>
-                            </HBox>
-                            <HBox spacing="6" alignment="CENTER_LEFT" fillHeight="false">
-                                <Region styleClass="map3d-swatch-orange" minWidth="12" minHeight="12" prefWidth="12" prefHeight="12" maxWidth="12" maxHeight="12"/>
-                                <Label text="Orange : Albums &amp; Revues jeunesse" styleClass="map3d-hint-text"/>
+                                <Label text="Bacs BD &amp; Bacs Bois CP/CE1" styleClass="map3d-hint-text"/>
                             </HBox>
                         </HBox>
                         <Label text="🖱️ Glisser = pivoter (360°) • Molette = zoomer • Clic = inspecter meuble" styleClass="map3d-nav-help"/>
@@ -163,7 +149,7 @@
             </VBox>
 
             <!-- ── Panneau Inspecteur Latéral (Fiche détaillée meuble) ── -->
-            <VBox fx:id="sidebarCard" prefWidth="350" minWidth="280" maxWidth="380" styleClass="map3d-sidebar-card">
+            <VBox fx:id="sidebarCard" prefWidth="330" minWidth="240" maxWidth="380" styleClass="map3d-sidebar-card">
                 <ScrollPane fitToWidth="true" vbarPolicy="AS_NEEDED" hbarPolicy="NEVER" VBox.vgrow="ALWAYS"
                             style="-fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0;">
                     <VBox fx:id="sidebarContent" spacing="12" style="-fx-padding: 16px;">

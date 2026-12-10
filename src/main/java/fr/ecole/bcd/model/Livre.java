@@ -53,6 +53,9 @@ public class Livre {
     /** Recommandation d'âge officielle (zone Unimarc 333$a de la BnF). */
     private String ageApi = "";
 
+    /** Dimensions physiques en cm (ex. "19 x 15 cm", zone Unimarc 215$d de la BnF). */
+    private String formatCm = "";
+
     /** Nombre total d'exemplaires physiques rattachés à cette fiche (calculé par requête jointe). */
     private int nbExemplaires = 0;
 
@@ -284,6 +287,9 @@ public class Livre {
 
     public String getAgeApi() { return ageApi; }
     public void setAgeApi(String ageApi) { this.ageApi = ageApi != null ? ageApi : ""; }
+
+    public String getFormatCm() { return formatCm != null ? formatCm : ""; }
+    public void setFormatCm(String formatCm) { this.formatCm = formatCm != null ? formatCm.trim() : ""; }
 
     /**
      * Retourne une chaîne formatée indiquant la disponibilité sous forme de ratio (ex. {@code 2 / 3 dispo}).

@@ -2,7 +2,20 @@ package fr.ecole.bcd;
 
 import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
+import fr.ecole.bcd.database.DatabaseManager;
+import fr.ecole.bcd.database.EmpruntDao;
+import fr.ecole.bcd.database.LivreDao;
+import fr.ecole.bcd.model.Livre;
+import fr.ecole.bcd.model.Utilisateur;
+import fr.ecole.bcd.service.SessionContext;
 import fr.ecole.bcd.service.ThemeService;
+import fr.ecole.bcd.view.BackupDialogHelper;
+import fr.ecole.bcd.view.ComptoirPane;
+import fr.ecole.bcd.view.IconHelper;
+import fr.ecole.bcd.view.IconHelper.Icon;
+import fr.ecole.bcd.view.ProfileSplashPane;
+import fr.ecole.bcd.view.UiPolishHelper;
+
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
@@ -13,62 +26,73 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
-import fr.ecole.bcd.database.DatabaseManager;
-
+import java.io.File;
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
- * Application principale JavaFX et gestionnaire de scène pour BCD Express (École Albert Camus Pasteur - Meudon).
- *
- * <p>Cette classe orchestre l'initialisation complète de l'interface utilisateur, la composition des onglets
- * métier, l'injection des feuilles de style AtlantaFX (Primer Light et Primer Dark), ainsi que le cycle
- * de vie des connexions à la base de données et des processus d'arrière-plan.</p>
- *
- * <h3>Cycle de vie JavaFX :</h3>
- * <ol>
- *   <li>{@link #init()} : Exécuté sur un thread d'amorçage JavaFX dédié avant l'affichage. Initialise la base SQLite via {@link DatabaseManager}.</li>
- *   <li>{@link #start(Stage)} : Exécuté sur le JavaFX Application Thread (UI Thread). Construit la barre de navigation supérieure, charge les FXML et affiche la fenêtre principale.</li>
- *   <li>{@link #stop()} : Exécuté à l'arrêt de l'application. Déclenche une sauvegarde SQLite automatique, coupe les alertes sonores et ferme proprement la connexion JDBC.</li>
- * </ol>
- *
- * @author JC ART
- * @since 2026-10-12
- * @version 1.0 (Dernière modification : 2026-11-10)
+ * Application principale JavaFX et gestionnaire de scène pour BCD Albert Camus (École Albert Camus Pasteur - Meudon).
+ * <p>
+ * Architecture de navigation « Le Comptoir » en 4 espaces :
+ * {@code 🖥️ Le Comptoir}, {@code 📚 Les Livres}, {@code 🎒 Mallettes} et {@code ⚙️ Gestion}
+ * (transformé en {@code 👧 Ma Classe} lorsqu'un profil enseignant est actif via {@link SessionContext}),
+ * avec écran d'accueil façon sélecteur de profils ({@link ProfileSplashPane}).
+ * </p>
  */
 public class MainApp extends Application {
 
-    /**
-     * Point d'entrée interne délégué par {@link Launcher#main(String[])}.
-     *
-     * @param args arguments de lancement en ligne de commande
-     */
+    private static MainApp instance;
+    private static Stage primaryStage;
+
+    private static final Map<String, Node> VIEWS = new LinkedHashMap<>();
+    private static final Map<String, Object> CONTROLLERS = new LinkedHashMap<>();
+    private static final java.util.List<ScrollPane> RESPONSIVE_SCROLL_PANES = new java.util.ArrayList<>();
+
+    private static StackPane rootStack;
+    private static StackPane contentHost;
+    private static StackPane gestionBodyHost;
+    private static VBox gestionContainer;
+    private static HBox gestionSubnavBar;
+    private static VBox fullPlan3DWrapper;
+    private static Label headerSchoolSub;
+    private static HBox headerKpiBox;
+
+    private static Button btnNavComptoir;
+    private static Button btnNavLivres;
+    private static Button btnNavMallettes;
+    private static Button btnNavGestion;
+
+    private static Button btnSubUtilisateurs;
+    private static Button btnSubEtiquettes;
+    private static Button btnSubRecolement;
+
+    private static Button btnProfileHeader;
+    private static Button btnPhoneScannerHeader;
+    private static Label headerKpiLivres;
+    private static Label headerKpiPrets;
+    private static ProfileSplashPane profileSplash;
+
+    private static String currentMainSection = "comptoir";
+    private static String currentGestionSub = "utilisateurs";
+
     public static void main(String[] args) {
         launch(args);
     }
 
-    /**
-     * Phase d'initialisation préliminaire exécutée par le runtime JavaFX hors du thread UI.
-     * Déclenche la création du schéma SQLite et l'exécution des scripts de migration.
-     */
     @Override
     public void init() {
         DatabaseManager.initializeDatabase();
     }
 
-    /**
-     * Phase d'arrêt et de nettoyage déclenchée lors de la fermeture de la fenêtre principale.
-     * Génère un backup horodaté de sécurité, arrête le pool audio {@link fr.ecole.bcd.service.SoundService}
-     * et clôture la connexion JDBC {@link DatabaseManager}.
-     */
     @Override
     public void stop() {
         try {
@@ -76,87 +100,273 @@ public class MainApp extends Application {
         } catch (Exception ex) {
             System.err.println("⚠️ Sauvegarde automatique à la fermeture : " + ex.getMessage());
         }
+        try {
+            fr.ecole.bcd.service.PhoneScannerServerService.getInstance().stop();
+        } catch (Exception ignored) {}
         fr.ecole.bcd.service.SoundService.shutdown();
         DatabaseManager.closeConnection();
-        System.out.println("👋 BCD Express fermé.");
+        System.out.println("👋 BCD Albert Camus fermé.");
     }
 
-    /**
-     * Référence statique vers l'instance unique de l'application active.
-     */
-    private static MainApp instance;
-
-    /**
-     * Référence statique vers la fenêtre principale (Stage) de l'application.
-     */
-    private static Stage primaryStage;
-
-    /**
-     * Référence statique vers le TabPane principal pour navigation inter-onglets.
-     */
-    private static TabPane mainTabPane;
-
-    /**
-     * Récupère l'instance singleton de {@code MainApp}.
-     *
-     * @return l'instance courante de l'application
-     */
     public static MainApp getInstance() {
         return instance;
     }
 
-    /**
-     * Récupère la fenêtre principale (Stage racine) de l'application.
-     *
-     * @return le {@link Stage} primaire JavaFX
-     */
     public static Stage getPrimaryStage() {
         return primaryStage;
     }
 
     /**
-     * Bascule automatiquement vers l'onglet dont le titre contient le texte spécifié.
-     *
-     * @param titleContains sous-chaîne du titre de l'onglet
+     * Bascule vers l'espace correspondant au mot-clé (compatibilité avec les contrôleurs existants).
      */
     public static void selectTab(String titleContains) {
-        if (mainTabPane != null) {
-            for (Tab tab : mainTabPane.getTabs()) {
-                if (tab.getText() != null && tab.getText().contains(titleContains)) {
-                    mainTabPane.getSelectionModel().select(tab);
-                    break;
-                }
-            }
+        if (titleContains == null || contentHost == null) return;
+        String lower = titleContains.toLowerCase();
+
+        if (lower.contains("inventaire") || lower.contains("livres")) {
+            switchMainSection("livres");
+        } else if (lower.contains("mallettes")) {
+            switchMainSection("mallettes");
+        } else if (lower.contains("étiquettes") || lower.contains("etiquettes")) {
+            switchGestionSub("etiquettes");
+            switchMainSection("gestion");
+        } else if (lower.contains("récolement") || lower.contains("recolement")) {
+            switchGestionSub("recolement");
+            switchMainSection("gestion");
+        } else if (lower.contains("utilisateurs") || lower.contains("élèves") || lower.contains("classe")) {
+            switchGestionSub("utilisateurs");
+            switchMainSection("gestion");
+        } else if (lower.contains("plan")) {
+            openFullPlan3D();
+        } else {
+            switchMainSection("comptoir");
         }
     }
 
     /**
-     * Récupère le contrôleur associé à un onglet donné.
-     *
-     * @param titleContains sous-chaîne du titre de l'onglet
-     * @return le contrôleur instancié ou {@code null}
+     * Ouvre le Grand Plan 3D interactif plein écran directement depuis la miniature du Comptoir.
      */
-    public static Object getTabController(String titleContains) {
-        if (mainTabPane != null) {
-            for (Tab tab : mainTabPane.getTabs()) {
-                if (tab.getText() != null && tab.getText().contains(titleContains)) {
-                    return tab.getUserData();
+    public static void openFullPlan3D() {
+        if (contentHost == null || fullPlan3DWrapper == null) return;
+        currentMainSection = "plan3d_full";
+        if (btnNavComptoir != null) setActiveClass(btnNavComptoir, true);
+        if (btnNavLivres != null) setActiveClass(btnNavLivres, false);
+        if (btnNavMallettes != null) setActiveClass(btnNavMallettes, false);
+        if (btnNavGestion != null) setActiveClass(btnNavGestion, false);
+        invokeLoadData("plan3d");
+        contentHost.getChildren().setAll(fullPlan3DWrapper);
+    }
+
+    /**
+     * Bascule sur « Le Comptoir » et lance le guidage 3 étapes vers ce livre.
+     */
+    public static void locateBookInComptoir(Livre livre) {
+        if (livre == null) return;
+        switchMainSection("comptoir");
+        Object ctrl = CONTROLLERS.get("comptoir_main");
+        if (ctrl instanceof ComptoirPane cp) {
+            cp.locateBook(livre);
+        }
+    }
+
+    /**
+     * Bascule sur « Le Comptoir » et ouvre directement le sac de l'élève choisi.
+     */
+    public static void openStudentInComptoir(Utilisateur user) {
+        if (user == null) return;
+        switchMainSection("comptoir");
+        Object ctrl = CONTROLLERS.get("comptoir_main");
+        if (ctrl instanceof ComptoirPane cp) {
+            cp.selectStudentByNumero(user.getNumero());
+        }
+    }
+
+    /**
+     * Force le rafraîchissement des compteurs du bandeau supérieur.
+     */
+    public static void refreshHeaderKpisGlobal() {
+        refreshHeaderKpis(headerKpiLivres, headerKpiPrets);
+    }
+
+    /**
+     * Route un code-barres reçu depuis la Douchette Téléphone Wi-Fi vers le champ texte
+     * actuellement cliqué/actif (comme une douchette clavier), ou à défaut vers l'écran
+     * visible sans jamais changer d'onglet contre la volonté de l'utilisateur.
+     */
+    public static String dispatchPhoneScan(String code) {
+        if (code == null || code.isBlank()) return "BCD Albert Camus";
+        final String cleanCode = code.trim();
+        try {
+            if (javafx.application.Platform.isFxApplicationThread()) {
+                return dispatchPhoneScanOnFx(cleanCode);
+            }
+            java.util.concurrent.CompletableFuture<String> future = new java.util.concurrent.CompletableFuture<>();
+            javafx.application.Platform.runLater(() -> {
+                try {
+                    future.complete(dispatchPhoneScanOnFx(cleanCode));
+                } catch (Throwable t) {
+                    future.complete("BCD Albert Camus");
                 }
+            });
+            return future.get(2, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (IllegalStateException ignored) {
+            // Toolkit JavaFX non démarré (ex. tests headless)
+        } catch (Exception ignored) {
+            // Délai dépassé ou interruption
+        }
+        return "BCD Albert Camus";
+    }
+
+    private static String dispatchPhoneScanOnFx(String cleanCode) {
+        // Priorité 1 : Injecter directement dans le champ éditable cliqué (focus actif)
+        java.util.List<javafx.stage.Window> candidates = new java.util.ArrayList<>();
+        java.util.List<javafx.stage.Window> allWindows = new java.util.ArrayList<>(javafx.stage.Window.getWindows());
+        for (int i = allWindows.size() - 1; i >= 0; i--) {
+            javafx.stage.Window w = allWindows.get(i);
+            if (!w.isShowing() || w.getScene() == null) continue;
+            if (Boolean.TRUE.equals(w.getProperties().get("bcd.phoneScannerWindow"))) continue;
+            if (w != primaryStage && w.isFocused()) candidates.add(w);
+        }
+        for (int i = allWindows.size() - 1; i >= 0; i--) {
+            javafx.stage.Window w = allWindows.get(i);
+            if (!w.isShowing() || w.getScene() == null) continue;
+            if (Boolean.TRUE.equals(w.getProperties().get("bcd.phoneScannerWindow"))) continue;
+            if (w != primaryStage && !candidates.contains(w)) candidates.add(w);
+        }
+        if (primaryStage != null && primaryStage.isShowing() && primaryStage.getScene() != null
+                && !candidates.contains(primaryStage)) {
+            candidates.add(primaryStage);
+        }
+
+        for (javafx.stage.Window win : candidates) {
+            Node focusOwner = win.getScene().getFocusOwner();
+            javafx.scene.control.TextInputControl target = resolveEditableTarget(focusOwner);
+            if (target != null) {
+                target.setText(cleanCode);
+                target.positionCaret(cleanCode.length());
+                if (target instanceof javafx.scene.control.TextField tf && tf.getOnAction() != null) {
+                    tf.fireEvent(new javafx.event.ActionEvent());
+                }
+                return "Champ actif (" + describeScanWindow(win) + ")";
+            }
+        }
+
+        // Priorité 2 : Aucun champ sélectionné -> rester sur l'écran actuellement affiché
+        if (fr.ecole.bcd.view.BookIntakeStudioDialog.handleExternalScan(cleanCode)) {
+            return "Studio d'ajout";
+        }
+        if (profileSplash != null && profileSplash.isVisible()) {
+            profileSplash.handleExternalScan(cleanCode);
+            return "Accueil Profils";
+        }
+
+        switch (currentMainSection) {
+            case "livres" -> {
+                Object ctrl = CONTROLLERS.get("inventaire");
+                if (ctrl instanceof fr.ecole.bcd.controller.InventaireController ic) {
+                    ic.handleExternalScan(cleanCode);
+                }
+                return "Les Livres";
+            }
+            case "mallettes" -> {
+                Object ctrl = CONTROLLERS.get("mallettes");
+                if (ctrl instanceof fr.ecole.bcd.controller.MallettesController mc) {
+                    mc.handleExternalScan(cleanCode);
+                }
+                return "Mallettes";
+            }
+            case "gestion" -> {
+                if ("etiquettes".equals(currentGestionSub)) {
+                    Object ctrl = CONTROLLERS.get("etiquettes");
+                    if (ctrl instanceof fr.ecole.bcd.controller.EtiquettesController ec) {
+                        ec.handleExternalScan(cleanCode);
+                    }
+                    return "Étiquettes A4";
+                } else if ("recolement".equals(currentGestionSub)) {
+                    Object ctrl = CONTROLLERS.get("recolement");
+                    if (ctrl instanceof fr.ecole.bcd.controller.RecolementController rc) {
+                        rc.handleExternalScan(cleanCode);
+                    }
+                    return "Récolement";
+                } else {
+                    Object ctrl = CONTROLLERS.get("utilisateurs");
+                    if (ctrl instanceof fr.ecole.bcd.controller.UtilisateursController uc) {
+                        uc.handleExternalScan(cleanCode);
+                    }
+                    return "Élèves & Classes";
+                }
+            }
+            case "plan3d_full" -> {
+                return "Plan 3D";
+            }
+            default -> {
+                Object cCtrl = CONTROLLERS.get("comptoir_main");
+                if (cCtrl instanceof ComptoirPane cp) {
+                    cp.handleExternalScan(cleanCode);
+                }
+                return "Le Comptoir";
+            }
+        }
+    }
+
+    private static javafx.scene.control.TextInputControl resolveEditableTarget(Node focusOwner) {
+        if (focusOwner instanceof javafx.scene.control.TextInputControl tic) {
+            if (tic.isEditable() && !tic.isDisabled() && isEffectivelyVisible(tic)) {
+                return tic;
+            }
+        } else if (focusOwner instanceof javafx.scene.control.ComboBox<?> cb) {
+            if (cb.isEditable() && !cb.isDisabled() && isEffectivelyVisible(cb) && cb.getEditor() != null) {
+                return cb.getEditor();
             }
         }
         return null;
     }
 
+    private static boolean isEffectivelyVisible(Node node) {
+        Node cur = node;
+        while (cur != null) {
+            if (!cur.isVisible()) return false;
+            cur = cur.getParent();
+        }
+        return true;
+    }
+
+    private static String describeScanWindow(javafx.stage.Window win) {
+        if (win != primaryStage && win instanceof Stage st && st.getTitle() != null && !st.getTitle().isBlank()) {
+            return st.getTitle();
+        }
+        if (profileSplash != null && profileSplash.isVisible()) {
+            return "Accueil Profils";
+        }
+        return switch (currentMainSection) {
+            case "livres" -> "Les Livres";
+            case "mallettes" -> "Mallettes";
+            case "gestion" -> switch (currentGestionSub) {
+                case "etiquettes" -> "Étiquettes A4";
+                case "recolement" -> "Récolement";
+                default -> "Élèves & Classes";
+            };
+            case "plan3d_full" -> "Plan 3D";
+            default -> "Le Comptoir";
+        };
+    }
+
     /**
-     * Configure et stylise une boîte de dialogue (Dialog ou Alert JavaFX) pour garantir
-     * un rendu visuel harmonisé avec le thème en vigueur et éviter les blocages plein écran sur macOS :
-     * <ul>
-     *   <li>Rattache la boîte de dialogue au {@link #primaryStage} comme fenêtre propriétaire.</li>
-     *   <li>Injecte dynamiquement les feuilles de styles CSS adaptées au mode clair ou sombre actif.</li>
-     * </ul>
-     *
-     * @param dialog la boîte de dialogue JavaFX à initialiser
+     * Récupère le contrôleur d'une vue enregistrée à partir du nom d'onglet historique.
      */
+    public static Object getTabController(String titleContains) {
+        if (titleContains == null) return null;
+        String lower = titleContains.toLowerCase();
+        if (lower.contains("inventaire") || lower.contains("livres")) return CONTROLLERS.get("inventaire");
+        if (lower.contains("mallettes")) return CONTROLLERS.get("mallettes");
+        if (lower.contains("étiquettes") || lower.contains("etiquettes")) return CONTROLLERS.get("etiquettes");
+        if (lower.contains("récolement") || lower.contains("recolement")) return CONTROLLERS.get("recolement");
+        if (lower.contains("utilisateurs") || lower.contains("élèves") || lower.contains("classe")) return CONTROLLERS.get("utilisateurs");
+        if (lower.contains("plan")) return CONTROLLERS.get("plan3d");
+        if (lower.contains("prêt") || lower.contains("pret") || lower.contains("comptoir")) return CONTROLLERS.get("prets");
+        return null;
+    }
+
     public static void prepareDialog(javafx.scene.control.Dialog<?> dialog) {
         if (dialog == null) return;
         if (primaryStage != null) {
@@ -171,37 +381,29 @@ public class MainApp extends Application {
             String css = MainApp.class.getResource(activeCssPath) != null
                     ? MainApp.class.getResource(activeCssPath).toExternalForm() : null;
             if (css == null) {
-                css = MainApp.class.getResource(ThemeService.isDarkMode() ? "/css/dark.css" : "/css/app.css") != null
-                        ? MainApp.class.getResource(ThemeService.isDarkMode() ? "/css/dark.css" : "/css/app.css").toExternalForm() : null;
+                css = MainApp.class.getResource(ThemeService.isDarkMode() ? "/css/dark.css" : "/css/comptoir.css") != null
+                        ? MainApp.class.getResource(ThemeService.isDarkMode() ? "/css/dark.css" : "/css/comptoir.css").toExternalForm() : null;
             }
             if (css != null) {
                 dialog.getDialogPane().getStylesheets().setAll(css);
             }
         } catch (Exception ignored) {}
+        UiPolishHelper.polishDialog(dialog);
     }
 
-    /**
-     * Ouvre un document externe (fiche récapitulative HTML, guide PDF, export) dans le navigateur web par défaut du système.
-     * <p>
-     * Privilégie Google Chrome ou Safari sous macOS via des invocations de processus dédiées,
-     * puis bascule sur {@code HostServices} ou {@link java.awt.Desktop} en repli universel.
-     * </p>
-     *
-     * @param file le fichier local à visualiser
-     */
-    public static void openDocument(java.io.File file) {
+    public static void openDocument(File file) {
         if (file == null || !file.exists()) return;
         try {
             String os = System.getProperty("os.name", "").toLowerCase();
             if (os.contains("mac")) {
                 boolean opened = false;
-                if (new java.io.File("/Applications/Google Chrome.app").exists()) {
+                if (new File("/Applications/Google Chrome.app").exists()) {
                     try {
                         new ProcessBuilder("open", "-a", "Google Chrome", file.getAbsolutePath()).start();
                         opened = true;
                     } catch (Exception ignored) {}
                 }
-                if (!opened && new java.io.File("/Applications/Safari.app").exists()) {
+                if (!opened && new File("/Applications/Safari.app").exists()) {
                     try {
                         new ProcessBuilder("open", "-a", "Safari", file.getAbsolutePath()).start();
                         opened = true;
@@ -233,155 +435,104 @@ public class MainApp extends Application {
         }
     }
 
-    /**
-     * Point d'entrée graphique principal JavaFX.
-     * Construit l'arbre de composants (SceneGraph), assemble les onglets FXML,
-     * configure les écouteurs de synchronisation inter-onglets et affiche la fenêtre principale.
-     *
-     * @param stage la fenêtre primaire fournie par le runtime JavaFX
-     */
     @Override
     public void start(Stage stage) {
         instance = this;
         primaryStage = stage;
 
-        /* ── 1. Appliquer le thème AtlantaFX (Primer Light ou Primer Dark) ──────────── */
         if (ThemeService.isDarkMode()) {
             Application.setUserAgentStylesheet(new PrimerDark().getUserAgentStylesheet());
         } else {
             Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
         }
 
-        /* ── 2. Construire les onglets ────────────────────────────────── */
-        TabPane tabPane = new TabPane();
-        tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        mainTabPane = tabPane;
+        // 1. Chargement des vues FXML existantes & Comptoir côte à côte (enveloppés en ScrollPane adaptatif)
+        ComptoirPane comptoirMain = new ComptoirPane();
+        VIEWS.put("comptoir_main", wrapResponsiveScroll(comptoirMain));
+        CONTROLLERS.put("comptoir_main", comptoirMain);
 
-        // Onglet Prêts & Retours (FXML chargé)
-        tabPane.getTabs().add(createFxmlTab("📖  Prêts & Retours", "/fxml/prets.fxml"));
+        loadFxmlView("prets", "/fxml/prets.fxml", true);
+        loadFxmlView("inventaire", "/fxml/inventaire.fxml", true);
+        loadFxmlView("etiquettes", "/fxml/etiquettes.fxml", true);
+        loadFxmlView("recolement", "/fxml/recolement.fxml", true);
+        loadFxmlView("utilisateurs", "/fxml/utilisateurs.fxml", true);
+        loadFxmlView("mallettes", "/fxml/mallettes.fxml", true);
+        loadFxmlView("plan3d", "/fxml/plan3d.fxml", false);
 
-        // Onglet Inventaire & Livres (FXML chargé)
-        tabPane.getTabs().add(createFxmlTab("📚  Inventaire & Livres", "/fxml/inventaire.fxml"));
+        // 2. Enveloppe Grand Plan 3D (accessible au clic depuis le plan du Comptoir)
+        fullPlan3DWrapper = buildFullPlan3DWrapper();
 
-        // Onglet Étiquettes & Codes-barres (FXML chargé)
-        tabPane.getTabs().add(createFxmlTab("🏷️  Étiquettes", "/fxml/etiquettes.fxml"));
+        // 3. Conteneur Gestion / Ma Classe (sans sous-dossier redondant)
+        gestionContainer = buildGestionWorkspace();
 
-        // Onglet Récolement & Inventaire physique (FXML chargé)
-        tabPane.getTabs().add(createFxmlTab("📋  Récolement", "/fxml/recolement.fxml"));
+        // 4. Zone centrale dynamique
+        contentHost = new StackPane();
+        VBox.setVgrow(contentHost, Priority.ALWAYS);
 
-        // Onglet Utilisateurs (FXML chargé)
-        tabPane.getTabs().add(createFxmlTab("👥  Utilisateurs", "/fxml/utilisateurs.fxml"));
+        // 5. Barre d'en-tête principale "Le Comptoir"
+        HBox topBar = buildTopHeaderBar();
 
-        // Onglet Mallettes Pédagogiques (FXML chargé)
-        tabPane.getTabs().add(createFxmlTab("🎒  Mallettes Thématiques", "/fxml/mallettes.fxml"));
+        VBox appShell = new VBox(topBar, contentHost);
+        VBox.setVgrow(contentHost, Priority.ALWAYS);
 
-        // Onglet Plan 3D de la BCD & Rangement (FXML chargé directement sans ScrollPane pour garantir un plan fixe)
-        tabPane.getTabs().add(createFxmlTabDirect("🗺️  Plan 3D BCD", "/fxml/plan3d.fxml"));
-
-        // Synchronisation automatique des données lors de la navigation entre onglets
-        tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldTab, newTab) -> {
-            if (newTab != null && newTab.getUserData() != null) {
-                Object controller = newTab.getUserData();
-                if (controller instanceof fr.ecole.bcd.controller.RecolementController rc) {
-                    rc.loadData();
-                } else if (controller instanceof fr.ecole.bcd.controller.InventaireController ic) {
-                    ic.loadData();
-                } else if (controller instanceof fr.ecole.bcd.controller.EtiquettesController ec) {
-                    ec.loadData();
-                } else if (controller instanceof fr.ecole.bcd.controller.PretsController pc) {
-                    pc.loadData();
-                } else if (controller instanceof fr.ecole.bcd.controller.UtilisateursController uc) {
-                    uc.loadData();
-                } else if (controller instanceof fr.ecole.bcd.controller.MallettesController mc) {
-                    mc.loadData();
-                } else if (controller instanceof fr.ecole.bcd.controller.Plan3DController p3c) {
-                    p3c.loadData();
-                }
-            }
+        // 6. Écran d'accueil façon Netflix (par-dessus l'app au démarrage)
+        profileSplash = new ProfileSplashPane(() -> {
+            hideProfileSplash();
+            switchMainSection("comptoir");
+            applySessionToShell();
         });
 
-        /* ── 3. Bandeau supérieur officiel de l'école (Style Maquette & KPIs) ───────── */
-        HBox topBar = new HBox(12);
-        topBar.setAlignment(Pos.CENTER_LEFT);
-        topBar.getStyleClass().add("top-school-header");
+        rootStack = new StackPane(appShell, profileSplash);
 
-        // Carré bleu avec livre
-        Label logoIcon = new Label("📖");
-        logoIcon.setStyle("-fx-font-size: 14px; -fx-text-fill: white; -fx-background-color: linear-gradient(to bottom right, #2563EB, #1D4ED8); " +
-                "-fx-background-radius: 8px; -fx-min-width: 30px; -fx-min-height: 30px; -fx-alignment: center; " +
-                "-fx-effect: dropshadow(gaussian, rgba(37, 99, 235, 0.35), 6, 0, 0, 1);");
+        // Écouter les changements de session (prof <-> admin)
+        SessionContext.addListener(this::applySessionToShell);
 
-        Label appName = new Label("BCD Express");
-        appName.setStyle("-fx-font-weight: 800; -fx-font-size: 17px; -fx-text-fill: #1D4ED8;");
+        // Afficher Le Comptoir derrière le splash
+        switchMainSection("comptoir");
+        applySessionToShell();
 
-        HBox brandBox = new HBox(8, logoIcon, appName);
-        brandBox.setAlignment(Pos.CENTER_LEFT);
-
-        Label separator = new Label("|");
-        separator.setStyle("-fx-text-fill: #CBD5E1; -fx-font-size: 14px;");
-
-        Label schoolBadge = new Label("🏫 École Albert Camus Pasteur • Meudon");
-        schoolBadge.getStyleClass().add("school-name-badge");
-
-        // Widgets KPI en direct (Nombre total de livres & emprunts en cours)
-        Label kpiLivres = new Label("📚 … livres");
-        kpiLivres.setStyle("-fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: #334155; -fx-background-color: #F1F5F9; -fx-padding: 3 9; -fx-background-radius: 999px; -fx-border-color: #E2E8F0; -fx-border-radius: 999px;");
-        Label kpiPrets = new Label("🎒 … emprunts");
-        kpiPrets.setStyle("-fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: #1D4ED8; -fx-background-color: #EFF6FF; -fx-padding: 3 9; -fx-background-radius: 999px; -fx-border-color: #BFDBFE; -fx-border-radius: 999px;");
-        HBox kpiBox = new HBox(6, kpiLivres, kpiPrets);
-        kpiBox.setAlignment(Pos.CENTER_LEFT);
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        // Bouton Sauvegardes global
-        Button btnBackup = new Button("💾 Sauvegardes");
-        btnBackup.getStyleClass().addAll("btn-outline", "btn-sm");
-        btnBackup.setStyle("-fx-font-size: 11px; -fx-padding: 4px 10px; -fx-cursor: hand;");
-        btnBackup.setOnAction(e -> fr.ecole.bcd.view.BackupDialogHelper.openSauvegardeDialog(() -> {
-            if (tabPane.getSelectionModel().getSelectedItem() != null) {
-                Object ctrl = tabPane.getSelectionModel().getSelectedItem().getUserData();
-                if (ctrl instanceof fr.ecole.bcd.controller.InventaireController ic) ic.loadData();
-                else if (ctrl instanceof fr.ecole.bcd.controller.UtilisateursController uc) uc.loadData();
-                else if (ctrl instanceof fr.ecole.bcd.controller.PretsController pc) pc.loadData();
+        double initW = 1240;
+        double initH = 800;
+        try {
+            Screen primary = Screen.getPrimary();
+            if (primary != null) {
+                Rectangle2D vb = primary.getVisualBounds();
+                initW = Math.min(1240, vb.getWidth() * 0.96);
+                initH = Math.min(800, vb.getHeight() * 0.94);
             }
-            refreshHeaderKpis(kpiLivres, kpiPrets);
-        }));
+        } catch (Exception ignored) {}
 
-        // Bouton Thème Jour / Nuit
-        Button btnTheme = new Button();
-        btnTheme.getStyleClass().add("theme-toggle-btn");
+        Scene scene = new Scene(rootStack, initW, initH);
+        UiPolishHelper.installOnScene(scene);
+        scene.widthProperty().addListener((o, ov, nv) -> updateResponsiveLayout(nv.doubleValue(), scene.getHeight()));
+        scene.heightProperty().addListener((o, ov, nv) -> updateResponsiveLayout(scene.getWidth(), nv.doubleValue()));
+        updateResponsiveLayout(initW, initH);
 
-        topBar.getChildren().addAll(brandBox, separator, schoolBadge, kpiBox, spacer, btnBackup, btnTheme);
+        Button themeBtn = (Button) topBar.lookup("#btnThemeHeader");
+        if (themeBtn != null) {
+            themeBtn.setOnAction(e -> ThemeService.toggleTheme(scene, themeBtn));
+            ThemeService.initTheme(scene, themeBtn);
+        }
 
-        VBox root = new VBox(topBar, tabPane);
-        VBox.setVgrow(tabPane, Priority.ALWAYS);
-
-        /* ── 4. Scène et fenêtre ─────────────────────────────────────── */
-        // Dimensions confortables et spacieuses si l'utilisateur dé-maximise la fenêtre
-        Scene scene = new Scene(root, 1200, 780);
-
-        btnTheme.setOnAction(e -> ThemeService.toggleTheme(scene, btnTheme));
-        ThemeService.initTheme(scene, btnTheme);
-
-        // Chargement initial des KPIs en direct
-        refreshHeaderKpis(kpiLivres, kpiPrets);
-        tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldT, newT) -> refreshHeaderKpis(kpiLivres, kpiPrets));
-
-        stage.setTitle("BCD Express – École Albert Camus Pasteur (Meudon)");
-        stage.setMinWidth(960);
-        stage.setMinHeight(620);
+        stage.setTitle("BCD Albert Camus – École Albert Camus Pasteur (Meudon)");
+        try {
+            javafx.scene.image.Image appIcon = IconHelper.createAppWindowIcon();
+            if (appIcon != null) {
+                stage.getIcons().setAll(appIcon);
+            }
+        } catch (Exception ignored) {}
+        stage.setMinWidth(700);
+        stage.setMinHeight(460);
         stage.setScene(scene);
 
-        // Calquer immédiatement sur la grandeur maximale de l'écran (Plein écran / Maximisé pour Mac & écran BCD)
         try {
             Screen screen = Screen.getPrimary();
             if (screen != null) {
-                Rectangle2D visualBounds = screen.getVisualBounds();
-                stage.setX(visualBounds.getMinX());
-                stage.setY(visualBounds.getMinY());
-                stage.setWidth(visualBounds.getWidth());
-                stage.setHeight(visualBounds.getHeight());
+                Rectangle2D vb = screen.getVisualBounds();
+                stage.setX(vb.getMinX());
+                stage.setY(vb.getMinY());
+                stage.setWidth(vb.getWidth());
+                stage.setHeight(vb.getHeight());
             }
         } catch (Exception ignored) {}
         try {
@@ -389,138 +540,367 @@ public class MainApp extends Application {
         } catch (Exception ignored) {}
 
         stage.show();
-
-        System.out.println("✅ BCD Express démarré avec succès (École Albert Camus Pasteur - Meudon).");
+        System.out.println("✅ BCD Albert Camus démarré avec le shell Le Comptoir & sélecteur de profils.");
     }
 
-    /**
-     * Charge une vue FXML et instancie son contrôleur associé dans un nouvel onglet {@link Tab}.
-     * Le contenu est enveloppé dans un {@link ScrollPane} adaptatif et invisible :
-     * <ul>
-     *   <li>En plein écran : le contenu s'étire et remplit 100% de la fenêtre (fitToWidth &amp; fitToHeight).</li>
-     *   <li>En mode fenêtré ou écran réduit : les ascenseurs s'activent pour garantir qu'aucun bouton ni tableau ne soit écrasé.</li>
-     * </ul>
-     * Le contrôleur instancié est enregistré dans les {@code userData} de l'onglet.
-     *
-     * @param title l'intitulé textuel affiché dans l'onglet
-     * @param fxmlPath le chemin du fichier FXML dans les ressources de l'application
-     * @return l'onglet prêt à être inséré dans le {@link TabPane}
-     */
-    private Tab createFxmlTab(String title, String fxmlPath) {
-        Tab tab = new Tab(title);
+    private HBox buildTopHeaderBar() {
+        HBox topBar = new HBox(12);
+        topBar.setAlignment(Pos.CENTER_LEFT);
+        topBar.getStyleClass().add("comptoir-header");
+
+        StackPane logoIcon = IconHelper.createBrandLogo(34);
+
+        Label appName = new Label("BCD Albert Camus");
+        appName.getStyleClass().add("comptoir-brand-title");
+        Label schoolSub = new Label("École élémentaire Pasteur • Meudon");
+        schoolSub.getStyleClass().add("comptoir-brand-sub");
+        headerSchoolSub = schoolSub;
+        VBox brandText = new VBox(1, appName, schoolSub);
+
+        HBox brandBox = new HBox(9, logoIcon, brandText);
+        brandBox.setAlignment(Pos.CENTER_LEFT);
+
+        // Navigation centrale 4 sections (icônes vectorielles identiques Mac/Windows)
+        btnNavComptoir = new Button("Le Comptoir");
+        btnNavLivres = new Button("Les Livres");
+        btnNavMallettes = new Button("Mallettes");
+        btnNavGestion = new Button("Gestion");
+
+        btnNavComptoir.getStyleClass().add("comptoir-nav-btn");
+        btnNavLivres.getStyleClass().add("comptoir-nav-btn");
+        btnNavMallettes.getStyleClass().add("comptoir-nav-btn");
+        btnNavGestion.getStyleClass().add("comptoir-nav-btn");
+
+        IconHelper.applyIcon(btnNavComptoir, Icon.MONITOR, 15);
+        IconHelper.applyIcon(btnNavLivres, Icon.BOOKS, 15);
+        IconHelper.applyIcon(btnNavMallettes, Icon.BACKPACK, 15);
+        IconHelper.applyIcon(btnNavGestion, Icon.SETTINGS, 15);
+
+        btnNavComptoir.setOnAction(e -> switchMainSection("comptoir"));
+        btnNavLivres.setOnAction(e -> switchMainSection("livres"));
+        btnNavMallettes.setOnAction(e -> switchMainSection("mallettes"));
+        btnNavGestion.setOnAction(e -> switchMainSection("gestion"));
+
+        HBox navBar = new HBox(4, btnNavComptoir, btnNavLivres, btnNavMallettes, btnNavGestion);
+        navBar.getStyleClass().add("comptoir-nav-bar");
+        navBar.setAlignment(Pos.CENTER);
+
+        headerKpiLivres = new Label("… livres");
+        headerKpiLivres.getStyleClass().add("header-kpi-pill");
+        IconHelper.applyIcon(headerKpiLivres, Icon.BOOKS, 13, "#1E5139");
+        headerKpiPrets = new Label("… prêts");
+        headerKpiPrets.getStyleClass().add("header-kpi-pill-forest");
+        IconHelper.applyIcon(headerKpiPrets, Icon.BACKPACK, 13, "#1E5139");
+        HBox kpiBox = new HBox(6, headerKpiLivres, headerKpiPrets);
+        kpiBox.setAlignment(Pos.CENTER_LEFT);
+        headerKpiBox = kpiBox;
+
+        btnProfileHeader = new Button(SessionContext.getHeaderBadgeLabel() + " ▾");
+        btnProfileHeader.getStyleClass().add("header-profile-btn");
+        IconHelper.applyIcon(btnProfileHeader, SessionContext.isTeacherMode() ? Icon.GRADUATION_CAP : Icon.SHIELD, 14);
+        btnProfileHeader.setOnAction(e -> showProfileSplash());
+
+        btnPhoneScannerHeader = new Button("Douchette");
+        btnPhoneScannerHeader.getStyleClass().addAll("btn-outline", "btn-sm");
+        IconHelper.applyIcon(btnPhoneScannerHeader, Icon.SMARTPHONE, 14);
+        btnPhoneScannerHeader.setOnAction(e -> fr.ecole.bcd.view.PhoneScannerDialog.show());
+        Runnable syncPhoneBtn = () -> {
+            if (btnPhoneScannerHeader == null) return;
+            boolean active = fr.ecole.bcd.service.PhoneScannerServerService.getInstance().isRunning();
+            btnPhoneScannerHeader.setText(active ? "Douchette ●" : "Douchette");
+            btnPhoneScannerHeader.setStyle(active
+                    ? "-fx-background-color: #E7F0EC; -fx-text-fill: #1E5139; -fx-border-color: #1E5139; -fx-font-weight: 800;"
+                    : "");
+        };
+        fr.ecole.bcd.service.PhoneScannerServerService.getInstance().addStatusListener(syncPhoneBtn);
+        syncPhoneBtn.run();
+
+        Button btnTheme = new Button();
+        btnTheme.setId("btnThemeHeader");
+        btnTheme.getStyleClass().add("theme-toggle-btn");
+
+        Region leftSpacer = new Region();
+        HBox.setHgrow(leftSpacer, Priority.ALWAYS);
+        Region rightSpacer = new Region();
+        HBox.setHgrow(rightSpacer, Priority.ALWAYS);
+
+        topBar.getChildren().addAll(brandBox, leftSpacer, navBar, rightSpacer, kpiBox, btnPhoneScannerHeader, btnProfileHeader, btnTheme);
+        return topBar;
+    }
+
+    private VBox buildFullPlan3DWrapper() {
+        Button btnBack = new Button("Retour au Comptoir");
+        btnBack.getStyleClass().addAll("btn-outline", "btn-sm");
+        IconHelper.applyIcon(btnBack, Icon.ARROW_LEFT, 14);
+        btnBack.setOnAction(e -> switchMainSection("comptoir"));
+
+        Label title = new Label("Grand Plan 3D — BCD Albert Camus Pasteur");
+        IconHelper.applyIcon(title, Icon.MAP, 15, "#1E5139");
+        title.setStyle("-fx-font-size: 13.5px; -fx-font-weight: 800; -fx-text-fill: #1F1B16;");
+
+        HBox bar = new HBox(12, btnBack, title);
+        bar.getStyleClass().add("comptoir-subbar");
+        bar.setAlignment(Pos.CENTER_LEFT);
+
+        Node planNode = VIEWS.get("plan3d");
+        VBox box = new VBox(bar);
+        if (planNode != null) {
+            VBox.setVgrow(planNode, Priority.ALWAYS);
+            box.getChildren().add(planNode);
+        }
+        return box;
+    }
+
+    private VBox buildGestionWorkspace() {
+        btnSubUtilisateurs = new Button("Élèves & Classes");
+        btnSubEtiquettes = new Button("Étiquettes A4");
+        btnSubRecolement = new Button("Récolement");
+
+        btnSubUtilisateurs.getStyleClass().add("gestion-subnav-btn");
+        btnSubEtiquettes.getStyleClass().add("gestion-subnav-btn");
+        btnSubRecolement.getStyleClass().add("gestion-subnav-btn");
+
+        IconHelper.applyIcon(btnSubUtilisateurs, Icon.USERS, 14);
+        IconHelper.applyIcon(btnSubEtiquettes, Icon.TAG, 14);
+        IconHelper.applyIcon(btnSubRecolement, Icon.CLIPBOARD_CHECK, 14);
+
+        btnSubUtilisateurs.setOnAction(e -> switchGestionSub("utilisateurs"));
+        btnSubEtiquettes.setOnAction(e -> switchGestionSub("etiquettes"));
+        btnSubRecolement.setOnAction(e -> switchGestionSub("recolement"));
+
+        Region sp = new Region();
+        HBox.setHgrow(sp, Priority.ALWAYS);
+
+        Button btnBackup = new Button("Sauvegardes");
+        btnBackup.getStyleClass().addAll("btn-outline", "btn-sm");
+        IconHelper.applyIcon(btnBackup, Icon.SAVE, 14);
+        btnBackup.setOnAction(e -> BackupDialogHelper.openSauvegardeDialog(() -> {
+            reloadActiveController();
+            refreshHeaderKpis(headerKpiLivres, headerKpiPrets);
+        }));
+
+        gestionSubnavBar = new HBox(8, btnSubUtilisateurs, btnSubEtiquettes, btnSubRecolement, sp, btnBackup);
+        gestionSubnavBar.getStyleClass().add("gestion-subnav-bar");
+        gestionSubnavBar.setAlignment(Pos.CENTER_LEFT);
+
+        gestionBodyHost = new StackPane();
+        VBox.setVgrow(gestionBodyHost, Priority.ALWAYS);
+
+        VBox box = new VBox(gestionSubnavBar, gestionBodyHost);
+        VBox.setVgrow(gestionBodyHost, Priority.ALWAYS);
+        VIEWS.put("gestion", box);
+        return box;
+    }
+
+    private static void switchMainSection(String section) {
+        currentMainSection = section;
+        if (btnNavComptoir != null) setActiveClass(btnNavComptoir, "comptoir".equals(section));
+        if (btnNavLivres != null) setActiveClass(btnNavLivres, "livres".equals(section));
+        if (btnNavMallettes != null) setActiveClass(btnNavMallettes, "mallettes".equals(section));
+        if (btnNavGestion != null) setActiveClass(btnNavGestion, "gestion".equals(section));
+
+        if (contentHost == null) return;
+
+        switch (section) {
+            case "livres" -> {
+                Node v = VIEWS.get("inventaire");
+                if (v != null) contentHost.getChildren().setAll(v);
+                invokeLoadData("inventaire");
+            }
+            case "mallettes" -> {
+                Node v = VIEWS.get("mallettes");
+                if (v != null) contentHost.getChildren().setAll(v);
+                invokeLoadData("mallettes");
+            }
+            case "gestion" -> {
+                if (SessionContext.isTeacherMode()) {
+                    switchGestionSub("utilisateurs");
+                } else {
+                    switchGestionSub(currentGestionSub);
+                }
+                contentHost.getChildren().setAll(gestionContainer);
+            }
+            default -> {
+                Node v = VIEWS.get("comptoir_main");
+                if (v != null) contentHost.getChildren().setAll(v);
+                invokeLoadData("comptoir_main");
+            }
+        }
+        refreshHeaderKpis(headerKpiLivres, headerKpiPrets);
+    }
+
+    private static void switchGestionSub(String key) {
+        currentGestionSub = SessionContext.isTeacherMode() ? "utilisateurs" : key;
+        if (btnSubUtilisateurs != null) setActiveClass(btnSubUtilisateurs, "utilisateurs".equals(currentGestionSub));
+        if (btnSubEtiquettes != null) setActiveClass(btnSubEtiquettes, "etiquettes".equals(currentGestionSub));
+        if (btnSubRecolement != null) setActiveClass(btnSubRecolement, "recolement".equals(currentGestionSub));
+
+        if (gestionBodyHost != null) {
+            Node v = VIEWS.get(currentGestionSub);
+            if (v != null) gestionBodyHost.getChildren().setAll(v);
+        }
+        invokeLoadData(currentGestionSub);
+    }
+
+    private static void setActiveClass(Button btn, boolean active) {
+        if (btn == null) return;
+        btn.getStyleClass().remove("active");
+        if (active) btn.getStyleClass().add("active");
+    }
+
+    private static void invokeLoadData(String key) {
+        Object ctrl = CONTROLLERS.get(key);
+        if (ctrl instanceof ComptoirPane cp) cp.loadData();
+        else if (ctrl instanceof fr.ecole.bcd.controller.PretsController pc) pc.loadData();
+        else if (ctrl instanceof fr.ecole.bcd.controller.InventaireController ic) ic.loadData();
+        else if (ctrl instanceof fr.ecole.bcd.controller.EtiquettesController ec) ec.loadData();
+        else if (ctrl instanceof fr.ecole.bcd.controller.RecolementController rc) rc.loadData();
+        else if (ctrl instanceof fr.ecole.bcd.controller.UtilisateursController uc) uc.loadData();
+        else if (ctrl instanceof fr.ecole.bcd.controller.MallettesController mc) mc.loadData();
+        else if (ctrl instanceof fr.ecole.bcd.controller.Plan3DController p3c) p3c.loadData();
+    }
+
+    private static void reloadActiveController() {
+        switch (currentMainSection) {
+            case "livres" -> invokeLoadData("inventaire");
+            case "mallettes" -> invokeLoadData("mallettes");
+            case "gestion" -> invokeLoadData(currentGestionSub);
+            case "plan3d_full" -> invokeLoadData("plan3d");
+            default -> invokeLoadData("comptoir_main");
+        }
+    }
+
+    private void applySessionToShell() {
+        boolean teacher = SessionContext.isTeacherMode();
+        if (btnProfileHeader != null) {
+            btnProfileHeader.setText(SessionContext.getHeaderBadgeLabel() + " ▾");
+            IconHelper.applyIcon(btnProfileHeader, teacher ? Icon.GRADUATION_CAP : Icon.SHIELD, 14);
+        }
+        if (btnNavGestion != null) {
+            btnNavGestion.setText(teacher ? "Ma Classe (" + SessionContext.getActiveClass() + ")" : "Gestion");
+            IconHelper.applyIcon(btnNavGestion, teacher ? Icon.USERS : Icon.SETTINGS, 15);
+        }
+        if (gestionSubnavBar != null) {
+            gestionSubnavBar.setVisible(!teacher);
+            gestionSubnavBar.setManaged(!teacher);
+        }
+        if (teacher && "gestion".equals(currentMainSection)) {
+            switchGestionSub("utilisateurs");
+        }
+        reloadActiveController();
+        refreshHeaderKpis(headerKpiLivres, headerKpiPrets);
+    }
+
+    private void showProfileSplash() {
+        if (profileSplash != null) {
+            profileSplash.reloadProfiles();
+            profileSplash.setVisible(true);
+            profileSplash.setManaged(true);
+        }
+    }
+
+    private void hideProfileSplash() {
+        if (profileSplash != null) {
+            profileSplash.setVisible(false);
+            profileSplash.setManaged(false);
+        }
+    }
+
+    private ScrollPane wrapResponsiveScroll(Node content) {
+        if (content instanceof Region region) {
+            region.setMinWidth(0);
+            region.setMinHeight(0);
+        }
+        ScrollPane sp = new ScrollPane(content);
+        sp.setFitToWidth(true);
+        sp.setFitToHeight(true);
+        sp.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        sp.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        sp.getStyleClass().add("tab-scroll-pane");
+        sp.setStyle("-fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; -fx-border-width: 0;");
+        RESPONSIVE_SCROLL_PANES.add(sp);
+        return sp;
+    }
+
+    private static void updateResponsiveLayout(double width, double height) {
+        if (width <= 0 || height <= 0) return;
+        boolean compact = width < 1260 || height < 740;
+        if (rootStack != null) {
+            var classes = rootStack.getStyleClass();
+            if (compact && !classes.contains("compact-ui")) {
+                classes.add("compact-ui");
+            } else if (!compact) {
+                classes.remove("compact-ui");
+            }
+        }
+        if (headerSchoolSub != null) {
+            boolean showSub = width >= 1180;
+            headerSchoolSub.setVisible(showSub);
+            headerSchoolSub.setManaged(showSub);
+        }
+        if (headerKpiBox != null) {
+            boolean showKpi = width >= 1100;
+            headerKpiBox.setVisible(showKpi);
+            headerKpiBox.setManaged(showKpi);
+        }
+        boolean fitHeight = height >= 620;
+        for (ScrollPane sp : RESPONSIVE_SCROLL_PANES) {
+            sp.setFitToHeight(fitHeight);
+        }
+    }
+
+    private void loadFxmlView(String key, String fxmlPath, boolean wrapScroll) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
             Node content = loader.load();
-
-            if (content instanceof Region region) {
-                // Tailles minimales ergonomiques garanties (évite tout écrasement des contrôles)
-                region.setMinWidth(960);
-                region.setMinHeight(580);
+            if (wrapScroll) {
+                VIEWS.put(key, wrapResponsiveScroll(content));
+            } else {
+                VIEWS.put(key, content);
             }
-
-            ScrollPane scrollPane = new ScrollPane(content);
-            scrollPane.setFitToWidth(true);
-            scrollPane.setFitToHeight(true);
-            scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-            scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-            scrollPane.getStyleClass().add("tab-scroll-pane");
-            scrollPane.setStyle("-fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; -fx-border-width: 0;");
-
-            tab.setContent(scrollPane);
-            tab.setUserData(loader.getController());
+            CONTROLLERS.put(key, loader.getController());
         } catch (IOException e) {
             System.err.println("❌ Erreur de chargement FXML : " + fxmlPath);
             e.printStackTrace();
-            // Fallback : placeholder en cas d'erreur
-            tab.setContent(createPlaceholderContent(title, "⚠️ Erreur de chargement : " + e.getMessage()));
+            VIEWS.put(key, createPlaceholderContent(key, "⚠️ Erreur de chargement : " + e.getMessage()));
         }
-        return tab;
     }
 
-    /**
-     * Charge une vue FXML et instancie son contrôleur directement dans l'onglet sans ScrollPane externe.
-     * Utilisé pour les vues à disposition fixe et interactive (comme le Plan 3D de la BCD)
-     * afin d'éviter toute boucle d'agrandissement et de garantir une page stable.
-     *
-     * @param title l'intitulé textuel affiché dans l'onglet
-     * @param fxmlPath le chemin du fichier FXML dans les ressources de l'application
-     * @return l'onglet prêt à être inséré dans le {@link TabPane}
-     */
-    private Tab createFxmlTabDirect(String title, String fxmlPath) {
-        Tab tab = new Tab(title);
-        try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
-            Node content = loader.load();
-            tab.setContent(content);
-            tab.setUserData(loader.getController());
-        } catch (IOException e) {
-            System.err.println("❌ Erreur de chargement FXML direct : " + fxmlPath);
-            e.printStackTrace();
-            tab.setContent(createPlaceholderContent(title, "⚠️ Erreur de chargement : " + e.getMessage()));
-        }
-        return tab;
-    }
-
-    /**
-     * Construit un onglet de remplacement provisoire (« Placeholder ») avec titre et description.
-     *
-     * @param title le titre de l'onglet
-     * @param description le message explicatif affiché au centre
-     * @return un onglet visuel d'attente
-     */
-    private Tab createPlaceholderTab(String title, String description) {
-        Tab tab = new Tab(title);
-        tab.setContent(createPlaceholderContent(title, description));
-        return tab;
-    }
-
-    /**
-     * Génère un conteneur vertical {@link VBox} centré arborant un message d'attente stylisé.
-     *
-     * @param title le titre principal
-     * @param description le détail textuel ou le motif d'erreur
-     * @return le nœud graphique prêt à l'affichage
-     */
     private VBox createPlaceholderContent(String title, String description) {
         Label titleLabel = new Label(title);
         titleLabel.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
-
         Label descLabel = new Label(description);
-        descLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #666;");
-
-        Label statusLabel = new Label("⏳ En construction…");
-        statusLabel.setStyle("-fx-font-size: 13px; -fx-text-fill: #999; -fx-font-style: italic;");
-
-        VBox content = new VBox(16, titleLabel, descLabel, statusLabel);
+        descLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #665E53;");
+        VBox content = new VBox(16, titleLabel, descLabel);
         content.setAlignment(Pos.CENTER);
         content.setPadding(new Insets(40));
         return content;
     }
 
-    /**
-     * Rafraîchit les compteurs KPIs du bandeau d'en-tête (Nombre total de livres & emprunts actifs).
-     *
-     * @param lblLivres label affichant le total des livres
-     * @param lblPrets  label affichant les emprunts en cours
-     */
     public static void refreshHeaderKpis(Label lblLivres, Label lblPrets) {
         if (lblLivres == null && lblPrets == null) return;
+        final boolean teacherMode = SessionContext.isTeacherMode();
+        final String activeCls = SessionContext.getActiveClass();
         javafx.concurrent.Task<int[]> task = new javafx.concurrent.Task<>() {
             @Override
             protected int[] call() {
                 int nbL = 0;
                 int nbP = 0;
                 try {
-                    nbL = new fr.ecole.bcd.database.LivreDao().count();
-                    nbP = new fr.ecole.bcd.database.EmpruntDao().countTotalEnCours();
+                    nbL = new LivreDao().count();
+                    EmpruntDao eDao = new EmpruntDao();
+                    nbP = teacherMode ? eDao.countEnCoursByClasse(activeCls) : eDao.countTotalEnCours();
                 } catch (Exception ignored) {}
                 return new int[]{nbL, nbP};
             }
         };
         task.setOnSucceeded(e -> {
             int[] vals = task.getValue();
-            if (lblLivres != null) lblLivres.setText("📚 " + vals[0] + " livres");
-            if (lblPrets != null) lblPrets.setText("🎒 " + vals[1] + " emprunt" + (vals[1] > 1 ? "s" : ""));
+            if (lblLivres != null) lblLivres.setText(vals[0] + " livres");
+            if (lblPrets != null) {
+                String suffix = teacherMode ? " (" + activeCls + ")" : "";
+                lblPrets.setText(vals[1] + " prêt" + (vals[1] > 1 ? "s" : "") + suffix);
+            }
         });
         Thread t = new Thread(task);
         t.setDaemon(true);
