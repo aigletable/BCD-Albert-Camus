@@ -4121,22 +4121,31 @@
         renderAvisView();
 
         let sentMode = 'local';
+        let remoteError = '';
         const messageBody = formatSingleAvisText(entry);
 
         try {
             if ((FEEDBACK_CONFIG.web3formsKey || '').trim()) {
+                const fd = new FormData();
+                fd.append('access_key', FEEDBACK_CONFIG.web3formsKey.trim());
+                fd.append('name', `${entry.auteur} (${entry.classe})`);
+                fd.append('from_name', 'BCD Albert Camus — Maquette');
+                fd.append('subject', `[BCD Albert Camus] Avis de ${entry.auteur} (${entry.classe}) — ${entry.note}/5`);
+                fd.append('classe', entry.classe);
+                fd.append('note', `${entry.note}/5`);
+                fd.append('adoption', entry.adoption);
+                fd.append('fonctionnalites', entry.features.join(', '));
+                fd.append('message', messageBody);
                 const res = await fetch('https://api.web3forms.com/submit', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                    body: JSON.stringify({
-                        access_key: FEEDBACK_CONFIG.web3formsKey.trim(),
-                        subject: `[BCD Albert Camus] Avis de ${entry.auteur} (${entry.classe}) — ${entry.note}/5`,
-                        from_name: `${entry.auteur} (${entry.classe})`,
-                        message: messageBody
-                    })
+                    body: fd
                 });
                 const jsonResp = await res.json().catch(() => null);
-                if (res.ok && jsonResp && jsonResp.success) sentMode = 'email';
+                if (res.ok && jsonResp && jsonResp.success) {
+                    sentMode = 'email';
+                } else {
+                    remoteError = (jsonResp && jsonResp.message) ? jsonResp.message : `HTTP ${res.status}`;
+                }
             } else if ((FEEDBACK_CONFIG.formsubmitToken || '').trim()) {
                 const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(FEEDBACK_CONFIG.formsubmitToken.trim())}`, {
                     method: 'POST',
@@ -4153,6 +4162,7 @@
                     })
                 });
                 if (res.ok) sentMode = 'email';
+                else remoteError = `HTTP ${res.status}`;
             } else if ((FEEDBACK_CONFIG.formspreeUrl || '').trim()) {
                 const res = await fetch(FEEDBACK_CONFIG.formspreeUrl.trim(), {
                     method: 'POST',
@@ -4160,9 +4170,11 @@
                     body: JSON.stringify(entry)
                 });
                 if (res.ok) sentMode = 'email';
+                else remoteError = `HTTP ${res.status}`;
             }
         } catch (err) {
             sentMode = 'local';
+            remoteError = (err && err.message) ? err.message : 'Erreur réseau';
         }
 
         entry.delivery = sentMode === 'email' ? 'E-mail envoyé' : 'Enregistré localement';
@@ -4176,6 +4188,8 @@
 
         if (sentMode === 'email') {
             notify('Merci ! Votre avis a bien été envoyé par e-mail.', '✅');
+        } else if (remoteError) {
+            notify(`Enregistré localement (envoi mail bloqué : ${escapeHtml(remoteError)}) — téléchargeable en .txt.`, '⚠️');
         } else {
             notify('Avis enregistré ! Vous pouvez aussi le télécharger en .txt ou le copier.', '✅');
         }
