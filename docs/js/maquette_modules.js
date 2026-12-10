@@ -3958,7 +3958,7 @@
     const FEEDBACK_CONFIG = {
         // Clés anonymes (aucune adresse e-mail en clair dans le code source) :
         // Option 1 : Web3Forms (https://web3forms.com) -> coller la clé UUID ci-dessous
-        web3formsKey: '',
+        web3formsKey: '7a92b813-3ace-48af-888f-bb5b8b251a16',
         // Option 2 : FormSubmit (https://formsubmit.co) -> coller le jeton anonyme reçu après activation
         formsubmitToken: '',
         // Option 3 : Formspree (https://formspree.io) -> coller l'URL de formulaire (ex: https://formspree.io/f/xxxxxxxx)
@@ -4135,7 +4135,8 @@
                         message: messageBody
                     })
                 });
-                if (res.ok) sentMode = 'email';
+                const jsonResp = await res.json().catch(() => null);
+                if (res.ok && jsonResp && jsonResp.success) sentMode = 'email';
             } else if ((FEEDBACK_CONFIG.formsubmitToken || '').trim()) {
                 const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(FEEDBACK_CONFIG.formsubmitToken.trim())}`, {
                     method: 'POST',
