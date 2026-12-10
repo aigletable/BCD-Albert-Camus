@@ -881,7 +881,8 @@
             comptoir: 'view-comptoir',
             livres: 'view-livres',
             mallettes: 'view-mallettes',
-            gestion: 'view-gestion'
+            gestion: 'view-gestion',
+            avis: 'view-avis'
         };
 
         document.querySelectorAll('.app-view').forEach(el => el.classList.remove('active'));
@@ -900,6 +901,7 @@
         if (viewId === 'livres') renderLivresView();
         else if (viewId === 'mallettes') renderMallettesView();
         else if (viewId === 'gestion') renderGestionView();
+        else if (viewId === 'avis') renderAvisView();
         else if (viewId === 'comptoir') {
             setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
         }
@@ -1148,6 +1150,7 @@
         if (activeMainView === 'livres') renderLivresView();
         else if (activeMainView === 'mallettes') renderMallettesView();
         else if (activeMainView === 'gestion') renderGestionView();
+        else if (activeMainView === 'avis') renderAvisView();
 
         if (!silent) {
             notify(
@@ -3950,6 +3953,373 @@
     }
 
     // ------------------------------------------------------------------------
+    // 8F. ONGLET DONNER VOTRE AVIS (SANS ADRESSE E-MAIL EN CLAIR DANS LE CODE)
+    // ------------------------------------------------------------------------
+    const FEEDBACK_CONFIG = {
+        // Clés anonymes (aucune adresse e-mail en clair dans le code source) :
+        // Option 1 : Web3Forms (https://web3forms.com) -> coller la clé UUID ci-dessous
+        web3formsKey: '',
+        // Option 2 : FormSubmit (https://formsubmit.co) -> coller le jeton anonyme reçu après activation
+        formsubmitToken: '',
+        // Option 3 : Formspree (https://formspree.io) -> coller l'URL de formulaire (ex: https://formspree.io/f/xxxxxxxx)
+        formspreeUrl: ''
+    };
+
+    const AVIS_FEATURES = [
+        'Comptoir & prêts rapides',
+        'Plan 3D / rangement visuel',
+        'Douchette téléphone Wi-Fi',
+        'Mallettes pédagogiques',
+        'Badges & coupons parents',
+        'Étiquettes A4 & import ONDE'
+    ];
+
+    const AVIS_STORAGE_KEY = 'bcd_camus_avis_v1';
+
+    function loadStoredAvis() {
+        try {
+            const raw = localStorage.getItem(AVIS_STORAGE_KEY);
+            return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveStoredAvis(items) {
+        try {
+            localStorage.setItem(AVIS_STORAGE_KEY, JSON.stringify(items));
+        } catch (e) {}
+    }
+
+    const AVIS_STATE = {
+        auteur: '',
+        classe: '',
+        note: 5,
+        features: ['Comptoir & prêts rapides', 'Plan 3D / rangement visuel'],
+        adoption: 'Oui, dès que possible',
+        pointsForts: '',
+        ameliorations: '',
+        sending: false,
+        history: loadStoredAvis()
+    };
+
+    function hasRemoteFeedbackEndpoint() {
+        return Boolean(
+            (FEEDBACK_CONFIG.web3formsKey || '').trim()
+            || (FEEDBACK_CONFIG.formsubmitToken || '').trim()
+            || (FEEDBACK_CONFIG.formspreeUrl || '').trim()
+        );
+    }
+
+    function starSvg(filled) {
+        return `<svg width="15" height="15" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+    }
+
+    function setAvisRating(n) {
+        AVIS_STATE.note = n;
+        renderAvisView();
+    }
+
+    function toggleAvisFeature(label) {
+        const idx = AVIS_STATE.features.indexOf(label);
+        if (idx >= 0) AVIS_STATE.features.splice(idx, 1);
+        else AVIS_STATE.features.push(label);
+        renderAvisView();
+    }
+
+    function readAvisInputsFromDom() {
+        const a = document.getElementById('avisAuteurInput');
+        const c = document.getElementById('avisClasseInput');
+        const pf = document.getElementById('avisPointsFortsInput');
+        const am = document.getElementById('avisAmeliorationsInput');
+        const ad = document.querySelector('input[name="avisAdoption"]:checked');
+        if (a) AVIS_STATE.auteur = a.value;
+        if (c) AVIS_STATE.classe = c.value;
+        if (pf) AVIS_STATE.pointsForts = pf.value;
+        if (am) AVIS_STATE.ameliorations = am.value;
+        if (ad) AVIS_STATE.adoption = ad.value;
+    }
+
+    function formatSingleAvisText(entry) {
+        return [
+            '=== AVIS ENSEIGNANT — BCD ALBERT CAMUS (MEUDON) ===',
+            `Date           : ${entry.date}`,
+            `Enseignant     : ${entry.auteur || 'Anonyme'}`,
+            `Classe / Rôle  : ${entry.classe || 'Non précisé'}`,
+            `Note globale   : ${entry.note} / 5`,
+            `Utilité en BCD : ${entry.features.length ? entry.features.join(', ') : 'Aucune sélectionnée'}`,
+            `Adoption       : ${entry.adoption}`,
+            `Points forts   : ${entry.pointsForts || '(non renseigné)'}`,
+            `Idées / Retours: ${entry.ameliorations || '(non renseigné)'}`
+        ].join('\n');
+    }
+
+    function currentDraftEntry() {
+        readAvisInputsFromDom();
+        const profile = getActiveProfile();
+        return {
+            date: new Date().toLocaleString('fr-FR'),
+            auteur: (AVIS_STATE.auteur || '').trim() || 'Anonyme',
+            classe: (AVIS_STATE.classe || '').trim() || (profile.classe || 'Admin / École'),
+            note: AVIS_STATE.note,
+            features: [...AVIS_STATE.features],
+            adoption: AVIS_STATE.adoption,
+            pointsForts: (AVIS_STATE.pointsForts || '').trim(),
+            ameliorations: (AVIS_STATE.ameliorations || '').trim()
+        };
+    }
+
+    function triggerTxtDownload(filename, content) {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadFeedbackTxt() {
+        const entry = currentDraftEntry();
+        const safeDay = new Date().toISOString().slice(0, 10);
+        triggerTxtDownload(`avis_bcd_albert_camus_${safeDay}.txt`, formatSingleAvisText(entry));
+        notify('Avis téléchargé au format fichier (.txt)', '📄');
+    }
+
+    function copyFeedbackSummary() {
+        const entry = currentDraftEntry();
+        const txt = formatSingleAvisText(entry);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(() => {
+                notify('Avis copié dans le presse-papiers !', '📋');
+            }).catch(() => {});
+        }
+    }
+
+    function exportAllFeedbacksTxt() {
+        if (AVIS_STATE.history.length === 0) {
+            notify('Aucun avis enregistré pour l’instant', 'ℹ️');
+            return;
+        }
+        const combined = AVIS_STATE.history.map(formatSingleAvisText).join('\n\n');
+        const safeDay = new Date().toISOString().slice(0, 10);
+        triggerTxtDownload(`tous_les_avis_bcd_${safeDay}.txt`, combined);
+        notify(`${AVIS_STATE.history.length} avis exporté(s) dans le fichier .txt`, '📤');
+    }
+
+    async function submitTeacherFeedback(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const entry = currentDraftEntry();
+        if (!entry.pointsForts && !entry.ameliorations && entry.features.length === 0) {
+            notify('Ajoutez au moins un commentaire ou une fonctionnalité appréciée.', '⚠️');
+            return;
+        }
+
+        AVIS_STATE.sending = true;
+        renderAvisView();
+
+        let sentMode = 'local';
+        const messageBody = formatSingleAvisText(entry);
+
+        try {
+            if ((FEEDBACK_CONFIG.web3formsKey || '').trim()) {
+                const res = await fetch('https://api.web3forms.com/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({
+                        access_key: FEEDBACK_CONFIG.web3formsKey.trim(),
+                        subject: `[BCD Albert Camus] Avis de ${entry.auteur} (${entry.classe}) — ${entry.note}/5`,
+                        from_name: `${entry.auteur} (${entry.classe})`,
+                        message: messageBody
+                    })
+                });
+                if (res.ok) sentMode = 'email';
+            } else if ((FEEDBACK_CONFIG.formsubmitToken || '').trim()) {
+                const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(FEEDBACK_CONFIG.formsubmitToken.trim())}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({
+                        _subject: `[BCD Albert Camus] Avis de ${entry.auteur} (${entry.classe}) — ${entry.note}/5`,
+                        enseignant: entry.auteur,
+                        classe: entry.classe,
+                        note: `${entry.note}/5`,
+                        fonctionnalites: entry.features.join(', '),
+                        adoption: entry.adoption,
+                        points_forts: entry.pointsForts,
+                        ameliorations: entry.ameliorations
+                    })
+                });
+                if (res.ok) sentMode = 'email';
+            } else if ((FEEDBACK_CONFIG.formspreeUrl || '').trim()) {
+                const res = await fetch(FEEDBACK_CONFIG.formspreeUrl.trim(), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify(entry)
+                });
+                if (res.ok) sentMode = 'email';
+            }
+        } catch (err) {
+            sentMode = 'local';
+        }
+
+        entry.delivery = sentMode === 'email' ? 'E-mail envoyé' : 'Enregistré localement';
+        AVIS_STATE.history.unshift(entry);
+        saveStoredAvis(AVIS_STATE.history);
+        AVIS_STATE.pointsForts = '';
+        AVIS_STATE.ameliorations = '';
+        AVIS_STATE.sending = false;
+        chime();
+        renderAvisView();
+
+        if (sentMode === 'email') {
+            notify('Merci ! Votre avis a bien été envoyé par e-mail.', '✅');
+        } else {
+            notify('Avis enregistré ! Vous pouvez aussi le télécharger en .txt ou le copier.', '✅');
+        }
+    }
+
+    function renderAvisView() {
+        const root = document.getElementById('view-avis');
+        if (!root) return;
+
+        const profile = getActiveProfile();
+        const defaultClasse = AVIS_STATE.classe || profile.classe || 'Admin / Bénévole BCD';
+        const remoteReady = hasRemoteFeedbackEndpoint();
+        const noteLabels = { 1: 'À revoir', 2: 'Perfectible', 3: 'Bien', 4: 'Très bien', 5: 'Excellent' };
+
+        root.innerHTML = `
+            <div class="subpage-header">
+                <div>
+                    <h2>Donner votre avis sur BCD Albert Camus</h2>
+                    <p>Après avoir testé Le Comptoir, le Plan 3D, les Mallettes et la Douchette, partagez vos retours et idées pour l'école.</p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="btn-soft" onclick="exportAllFeedbacksTxt()">Exporter les avis (.txt)</button>
+                </div>
+            </div>
+
+            <div class="split-layout split-60-40">
+                <form class="detail-panel panel-scroll" onsubmit="submitTeacherFeedback(event)">
+                    <div class="detail-panel-inner">
+                        <div class="detail-section-card">
+                            <h4>Votre profil (facultatif)</h4>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                <div>
+                                    <label class="muted-xs" style="display:block; margin-bottom:4px; font-weight:700;">Prénom / Nom</label>
+                                    <input id="avisAuteurInput" type="text" value="${escapeHtml(AVIS_STATE.auteur)}" placeholder="Ex : Claire (ou laisser vide pour anonyme)"
+                                        style="width:100%; border:1px solid var(--border); border-radius:var(--radius-sm); padding:7px 10px; font-family:inherit; font-size:12.5px; background:var(--surface-soft); color:var(--ink);">
+                                </div>
+                                <div>
+                                    <label class="muted-xs" style="display:block; margin-bottom:4px; font-weight:700;">Classe / Rôle</label>
+                                    <input id="avisClasseInput" type="text" value="${escapeHtml(defaultClasse)}" placeholder="Ex : CE2, CM1-A, Direction…"
+                                        style="width:100%; border:1px solid var(--border); border-radius:var(--radius-sm); padding:7px 10px; font-family:inherit; font-size:12.5px; background:var(--surface-soft); color:var(--ink);">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="detail-section-card">
+                            <h4>Impression générale</h4>
+                            <div class="feedback-star-row">
+                                ${[1, 2, 3, 4, 5].map(n => `
+                                    <button type="button" class="feedback-star-btn ${AVIS_STATE.note >= n ? 'active' : ''}" onclick="setAvisRating(${n})">
+                                        ${starSvg(AVIS_STATE.note >= n)}
+                                        <span>${n}</span>
+                                    </button>
+                                `).join('')}
+                                <span class="muted-xs" style="margin-left:6px; font-weight:700;">${noteLabels[AVIS_STATE.note] || ''} (${AVIS_STATE.note}/5)</span>
+                            </div>
+                        </div>
+
+                        <div class="detail-section-card">
+                            <h4>Fonctionnalités les plus utiles pour votre classe</h4>
+                            <div class="feedback-chips-grid">
+                                ${AVIS_FEATURES.map(feat => `
+                                    <button type="button" class="feedback-chip ${AVIS_STATE.features.includes(feat) ? 'active' : ''}"
+                                        onclick="toggleAvisFeature('${escapeHtml(feat).replace(/'/g, "\\'")}')">${escapeHtml(feat)}</button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="detail-section-card">
+                            <h4>Envisagez-vous de l'utiliser avec votre classe ?</h4>
+                            <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; font-weight:600;">
+                                ${['Oui, dès que possible', 'Oui, après un test en BCD', 'J’ai encore des questions'].map(opt => `
+                                    <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                                        <input type="radio" name="avisAdoption" value="${escapeHtml(opt)}" ${AVIS_STATE.adoption === opt ? 'checked' : ''}>
+                                        <span>${escapeHtml(opt)}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="detail-section-card">
+                            <h4>Vos commentaires</h4>
+                            <div>
+                                <label class="muted-xs" style="display:block; margin-bottom:4px; font-weight:700;">Ce qui vous plaît ou vous fait gagner du temps</label>
+                                <textarea id="avisPointsFortsInput" class="feedback-textarea" placeholder="Ex : la rapidité des retours, le repérage 3D pour les élèves, l'accès filtré par classe…">${escapeHtml(AVIS_STATE.pointsForts)}</textarea>
+                            </div>
+                            <div style="margin-top:6px;">
+                                <label class="muted-xs" style="display:block; margin-bottom:4px; font-weight:700;">Idées d'amélioration, besoins manquants ou questions</label>
+                                <textarea id="avisAmeliorationsInput" class="feedback-textarea" placeholder="Ex : un besoin particulier pour les CP, des mallettes à créer, un point à simplifier…">${escapeHtml(AVIS_STATE.ameliorations)}</textarea>
+                            </div>
+                        </div>
+
+                        <div class="header-actions">
+                            <button type="submit" class="btn-forest" ${AVIS_STATE.sending ? 'disabled' : ''}>
+                                ${AVIS_STATE.sending ? 'Envoi en cours…' : 'Envoyer mon avis'}
+                            </button>
+                            <button type="button" class="btn-soft" onclick="downloadFeedbackTxt()">Télécharger (.txt)</button>
+                            <button type="button" class="btn-soft" onclick="copyFeedbackSummary()">Copier le texte</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="detail-panel panel-scroll">
+                    <div class="detail-panel-inner">
+                        <div class="detail-section-card">
+                            <h4>Confidentialité &amp; partage</h4>
+                            <div class="alert-inline-ok" style="font-size:12px;">
+                                ${remoteReady
+                                    ? '<strong>Envoi direct activé :</strong> votre avis est transmis directement sans exposer aucune adresse e-mail dans la page, et conservé ci-dessous.'
+                                    : '<strong>Confidentiel :</strong> chaque avis est enregistré ci-dessous et téléchargeable en 1 clic au format <code>.txt</code> ou copiable pour être envoyé par e-mail.'}
+                            </div>
+                        </div>
+
+                        <div class="detail-section-card">
+                            <div class="section-row-head">
+                                <h4>Avis enregistrés sur cet appareil (${AVIS_STATE.history.length})</h4>
+                                ${AVIS_STATE.history.length > 0 ? '<button type="button" class="btn-soft-sm" onclick="exportAllFeedbacksTxt()">Tout exporter (.txt)</button>' : ''}
+                            </div>
+                            ${AVIS_STATE.history.length === 0
+                                ? `<div class="empty-state-card" style="padding:18px;">
+                                       <strong>Aucun avis enregistré pour le moment</strong>
+                                       <p class="muted-xs">Remplissez le formulaire à gauche puis cliquez sur « Envoyer mon avis ».</p>
+                                   </div>`
+                                : `<div style="display:flex; flex-direction:column; gap:8px;">
+                                    ${AVIS_STATE.history.map(item => `
+                                        <div class="feedback-history-item">
+                                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                                                <strong style="font-size:12.5px;">${escapeHtml(item.auteur)} • ${escapeHtml(item.classe)}</strong>
+                                                <span class="status-pill pill-gold">${item.note}/5 • ${escapeHtml(item.delivery || 'Enregistré')}</span>
+                                            </div>
+                                            <div class="muted-xs">${escapeHtml(item.date)} • ${escapeHtml(item.adoption)}</div>
+                                            ${item.features && item.features.length ? `<div class="muted-xs"><strong>Utile :</strong> ${escapeHtml(item.features.join(', '))}</div>` : ''}
+                                            ${item.pointsForts ? `<div style="font-size:12px;"><strong>+</strong> ${escapeHtml(item.pointsForts)}</div>` : ''}
+                                            ${item.ameliorations ? `<div style="font-size:12px;"><strong>Idées :</strong> ${escapeHtml(item.ameliorations)}</div>` : ''}
+                                        </div>
+                                    `).join('')}
+                                   </div>`
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // ------------------------------------------------------------------------
     // 9. INITIALISATION & EXPOSITION GLOBALE POUR LES HANDLERS HTML
     // ------------------------------------------------------------------------
     rebuildRecolementItems();
@@ -4047,6 +4417,13 @@
     window.stopInlineCamera = stopInlineCamera;
     window.copyPairUrl = copyPairUrl;
     window.handleExternalBarcode = handleExternalBarcode;
+    window.renderAvisView = renderAvisView;
+    window.setAvisRating = setAvisRating;
+    window.toggleAvisFeature = toggleAvisFeature;
+    window.submitTeacherFeedback = submitTeacherFeedback;
+    window.downloadFeedbackTxt = downloadFeedbackTxt;
+    window.copyFeedbackSummary = copyFeedbackSummary;
+    window.exportAllFeedbacksTxt = exportAllFeedbacksTxt;
     window.CATALOG_BOOKS = CATALOG_BOOKS;
     window.MALLETTES_DATA = MALLETTES_DATA;
     window.USERS_DATA = USERS_DATA;
