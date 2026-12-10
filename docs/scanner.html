@@ -12,24 +12,26 @@
       background: #F7F4ED;
       color: #1F1B16;
       padding-bottom: 32px;
+      overflow-x: hidden;
     }
     header {
       background: #1E5139;
       color: #FFFFFF;
-      padding: 13px 16px;
+      padding: 11px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.12);
     }
     header h1 {
       margin: 0;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .header-right { display: flex; align-items: center; gap: 6px; }
     .pill {
@@ -106,7 +108,7 @@
     }
     select, input[type="text"] {
       flex: 1;
-      min-width: 150px;
+      min-width: 0;
       padding: 8px 10px;
       border-radius: 8px;
       border: 1px solid #D7CEC0;
@@ -131,12 +133,12 @@
     .action-btn {
       border: none;
       border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 14px;
+      padding: 11px 12px;
+      font-size: 13.5px;
       font-weight: 800;
       cursor: pointer;
       flex: 1;
-      min-width: 135px;
+      min-width: 115px;
     }
     .btn-primary { background: #1E5139; color: #FFFFFF; }
     .btn-stop { background: #C85A32; color: #FFFFFF; display: none; }
