@@ -1978,6 +1978,50 @@
             background: var(--surface);
             color: var(--ink);
         }
+        .scanner-pill.paired {
+            background: #D1FAE5;
+            border-color: #10B981;
+            color: #065F46;
+        }
+        .book-cover-lg, .book-cover-xl {
+            position: relative;
+            overflow: hidden;
+        }
+        .cover-img-fit {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            border-radius: inherit;
+        }
+        .inline-cam-wrap {
+            position: relative;
+            width: 100%;
+            min-height: 165px;
+            background: #18181B;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #inlineCamVideo {
+            width: 100%;
+            max-height: 230px;
+            object-fit: cover;
+            display: none;
+        }
+        .inline-cam-guide {
+            position: absolute;
+            left: 9%; right: 9%;
+            top: 50%; height: 42%;
+            transform: translateY(-50%);
+            border: 2px dashed rgba(250, 204, 21, 0.92);
+            border-radius: 7px;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.25);
+            pointer-events: none;
+            display: none;
+        }
     </style>
 </head>
 <body>
@@ -2025,10 +2069,10 @@
                 <span>829 livres</span>
             </div>
             <div id="headerActiveLoansKpi" class="header-kpi-pill">51 prêts actifs</div>
-            <button type="button" class="scanner-pill" onclick="openPhoneScannerModal()" title="Ouvrir la douchette Wi-Fi sur téléphone (QR Code)">
+            <button id="headerScannerBtn" type="button" class="scanner-pill" onclick="openPhoneScannerModal()" title="Ouvrir la douchette Wi-Fi sur téléphone (QR Code &amp; Caméra)">
                 <span class="pulse-dot"></span>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-                <span>Douchette</span>
+                <span id="headerScannerLabel">Douchette</span>
             </button>
             <button id="headerProfileBtn" class="header-profile-btn" onclick="openProfilePicker()" title="Changer de classe ou passer en mode Admin">
                 Mme Dupont • CM1-A ▾
@@ -4066,6 +4110,9 @@
         <div id="appModalCard" class="modal-card"></div>
     </div>
 
+    <script src="js/zxing_reader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" onerror="window._qrLoadError=true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="window._peerLoadError=true"></script>
     <script src="js/maquette_modules.js"></script>
 </body>
 </html>

@@ -866,6 +866,7 @@
     }
 
     function closeModal() {
+        if (typeof stopInlineCamera === 'function') stopInlineCamera();
         const overlay = document.getElementById('appModalOverlay');
         if (overlay) overlay.classList.remove('open');
     }
@@ -1276,6 +1277,13 @@
         });
     }
 
+    function renderCoverBox(book, cls) {
+        if (book && book.coverUrl) {
+            return `<div class="${cls}" style="background:${book.gradient};"><img class="cover-img-fit" src="${escapeHtml(book.coverUrl)}" alt="" onerror="this.remove();"><span>${book.emoji || '📖'}</span></div>`;
+        }
+        return `<div class="${cls}" style="background:${book ? book.gradient : 'var(--forest)'};">${book ? book.emoji : '📖'}</div>`;
+    }
+
     function renderLivresView() {
         const root = document.getElementById('view-livres');
         if (!root) return;
@@ -1301,7 +1309,7 @@
                     return `
                         <div class="catalog-book-card ${isSel ? 'selected' : ''}" onclick="selectCatalogBook('${b.id}')">
                             <div class="catalog-card-top">
-                                <div class="book-cover-lg" style="background:${b.gradient};">${b.emoji}</div>
+                                ${renderCoverBox(b, 'book-cover-lg')}
                                 <div style="flex:1; min-width:0;">
                                     <div class="catalog-card-title">${escapeHtml(b.titre)}</div>
                                     <div class="catalog-card-author">${escapeHtml(b.auteur)}</div>
@@ -1349,7 +1357,7 @@
                 return `
                     <div class="detail-panel-inner">
                         <div class="detail-hero">
-                            <div class="book-cover-xl" style="background:${selected.gradient};">${selected.emoji}</div>
+                            ${renderCoverBox(selected, 'book-cover-xl')}
                             <div style="flex:1; min-width:0;">
                                 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                                     <div>
@@ -3453,7 +3461,7 @@
     }
 
     // ------------------------------------------------------------------------
-    // 8E. DOUCHETTE TÉLÉPHONE WI-FI & ROUTAGE SUR CHAMP ACTIF
+    // 8E. DOUCHETTE TÉLÉPHONE (QR CODE TEMPS RÉEL, CAMÉRA WASM & RECHERCHE ISBN)
     // ------------------------------------------------------------------------
     let lastFocusedInput = null;
     document.addEventListener('focusin', (e) => {
@@ -3464,97 +3472,481 @@
         lastFocusedInput = t;
     });
 
+    const PAIR_SESSION_ID = 'bcd-camus-' + Math.random().toString(36).slice(2, 8);
+    let hostPeer = null;
+    let activePhoneConns = [];
+    let hostPeerStatus = 'Non démarré';
+
+    function getPhonePairUrl() {
+        try {
+            return new URL(`scanner.html?pair=${encodeURIComponent(PAIR_SESSION_ID)}`, window.location.href).href;
+        } catch (e) {
+            return `scanner.html?pair=${encodeURIComponent(PAIR_SESSION_ID)}`;
+        }
+    }
+
+    function updateHeaderScannerBadge() {
+        const btn = document.getElementById('headerScannerBtn');
+        const lbl = document.getElementById('headerScannerLabel');
+        const n = activePhoneConns.filter(c => c && c.open).length;
+        if (btn) btn.classList.toggle('paired', n > 0);
+        if (lbl) lbl.innerText = n > 0 ? 'Téléphone connecté' : 'Douchette';
+        const peerInfo = document.getElementById('phonePeerStatusBanner');
+        if (peerInfo) {
+            peerInfo.innerText = n > 0
+                ? `${n} téléphone connecté en direct — prêt à biper`
+                : hostPeerStatus;
+        }
+    }
+
+    function ensurePhonePairHost() {
+        if (hostPeer) return;
+        if (typeof window.Peer === 'undefined') {
+            hostPeerStatus = 'Liaison QR Code indisponible hors ligne — utilisez la caméra directe ci-dessous.';
+            updateHeaderScannerBadge();
+            return;
+        }
+        hostPeerStatus = 'Initialisation du QR Code en direct…';
+        try {
+            hostPeer = new window.Peer(PAIR_SESSION_ID);
+            hostPeer.on('open', () => {
+                hostPeerStatus = 'Prêt : flashez ce QR Code avec l’appareil photo de votre téléphone.';
+                updateHeaderScannerBadge();
+            });
+            hostPeer.on('connection', (conn) => {
+                conn.on('open', () => {
+                    activePhoneConns.push(conn);
+                    hostPeerStatus = 'Téléphone connecté en direct !';
+                    updateHeaderScannerBadge();
+                    chime();
+                    notify('Téléphone relié en direct à la maquette — bipez un livre !', '📱');
+                });
+                conn.on('data', async (msg) => {
+                    if (msg && msg.type === 'scan' && msg.code) {
+                        const ack = await handleExternalBarcode(msg.code, msg.source || 'Téléphone');
+                        if (conn.open && msg.reqId) {
+                            conn.send({ type: 'ack', reqId: msg.reqId, ...ack });
+                        }
+                    }
+                });
+                conn.on('close', () => {
+                    activePhoneConns = activePhoneConns.filter(c => c !== conn && c.open);
+                    updateHeaderScannerBadge();
+                });
+            });
+            hostPeer.on('error', () => {
+                hostPeerStatus = 'Relai P2P limité sur ce réseau — utilisez « Caméra de cet appareil » ci-dessous.';
+                updateHeaderScannerBadge();
+            });
+        } catch (e) {
+            hostPeerStatus = 'Utilisez la caméra de cet appareil ci-dessous pour scanner directement.';
+            updateHeaderScannerBadge();
+        }
+    }
+
+    function generateQrSvg(url) {
+        if (typeof window.qrcode === 'function') {
+            try {
+                const qr = window.qrcode(0, 'M');
+                qr.addData(url);
+                qr.make();
+                const svg = qr.createSvgTag(4, 2);
+                return svg.replace('<svg ', '<svg style="border-radius:10px; border:1px solid #CBD5E1; background:#FFF; display:block;" ');
+            } catch (e) {}
+        }
+        return `<div style="width:136px; height:136px; border:1px dashed #94A3B8; border-radius:10px; display:grid; place-items:center; padding:10px; font-size:11px; color:#64748B;">QR Code disponible une fois en ligne</div>`;
+    }
+
+    // --- Décodeur caméra directe (ZXing WASM) ---
+    let inlineStream = null;
+    let inlineScanning = false;
+    let inlineBusy = false;
+    let inlineWasmReady = false;
+    let inlineLastCode = '';
+    let inlineLastTs = 0;
+    const inlineCropCanvas = document.createElement('canvas');
+    const inlineCropCtx = inlineCropCanvas.getContext('2d', { willReadFrequently: true });
+
+    async function startInlineCamera() {
+        stopInlineCamera();
+        const statusEl = document.getElementById('inlineCamStatus');
+        const setInlineStatus = (txt) => { if (statusEl) statusEl.innerText = txt; };
+
+        if (typeof window.ZXingWASM === 'undefined') {
+            setInlineStatus('Décodeur caméra non chargé.');
+            return;
+        }
+        try {
+            if (!inlineWasmReady) {
+                setInlineStatus('Chargement du lecteur codes-barres…');
+                await window.ZXingWASM.prepareZXingModule({
+                    overrides: {
+                        locateFile: (p) => p.endsWith('.wasm') ? 'js/zxing_reader.wasm' : p
+                    },
+                    fireImmediately: true
+                });
+                inlineWasmReady = true;
+            }
+            inlineStream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+            });
+            const video = document.getElementById('inlineCamVideo');
+            if (!video) { stopInlineCamera(); return; }
+            video.srcObject = inlineStream;
+            await video.play();
+            video.style.display = 'block';
+            const ph = document.getElementById('inlineCamPlaceholder');
+            const guide = document.getElementById('inlineCamGuide');
+            const btnStart = document.getElementById('btnStartInlineCam');
+            const btnStop = document.getElementById('btnStopInlineCam');
+            if (ph) ph.style.display = 'none';
+            if (guide) guide.style.display = 'block';
+            if (btnStart) btnStart.style.display = 'none';
+            if (btnStop) btnStop.style.display = 'inline-flex';
+            setInlineStatus('Visez le code-barres au dos d’un livre dans le cadre jaune…');
+            inlineScanning = true;
+            requestAnimationFrame(inlineScanLoop);
+        } catch (err) {
+            setInlineStatus('Caméra indisponible ou refusée (' + err.message + ').');
+            stopInlineCamera();
+        }
+    }
+
+    async function inlineScanLoop() {
+        if (!inlineScanning) return;
+        const video = document.getElementById('inlineCamVideo');
+        if (!video) { stopInlineCamera(); return; }
+        if (!inlineBusy && video.readyState >= 2 && video.videoWidth > 0) {
+            inlineBusy = true;
+            try {
+                const vw = video.videoWidth;
+                const vh = video.videoHeight;
+                const cw = Math.max(220, Math.floor(vw * 0.82));
+                const ch = Math.max(110, Math.floor(vh * 0.42));
+                const cx = Math.floor((vw - cw) / 2);
+                const cy = Math.floor((vh - ch) / 2);
+                if (inlineCropCanvas.width !== cw || inlineCropCanvas.height !== ch) {
+                    inlineCropCanvas.width = cw;
+                    inlineCropCanvas.height = ch;
+                }
+                inlineCropCtx.drawImage(video, cx, cy, cw, ch, 0, 0, cw, ch);
+                const imgData = inlineCropCtx.getImageData(0, 0, cw, ch);
+                const results = await window.ZXingWASM.readBarcodesFromImageData(imgData, {
+                    formats: ['EAN-13', 'EAN-8', 'UPC-A', 'Code128', 'Code39'],
+                    tryHarder: true,
+                    tryDownscale: true,
+                    maxNumberOfSymbols: 1
+                });
+                if (results && results.length > 0 && results[0].text) {
+                    const now = Date.now();
+                    const code = results[0].text.trim();
+                    if (code && (code !== inlineLastCode || now - inlineLastTs > 1800)) {
+                        inlineLastCode = code;
+                        inlineLastTs = now;
+                        stopInlineCamera();
+                        closeModal();
+                        await handleExternalBarcode(code, 'Caméra');
+                        return;
+                    }
+                }
+            } catch (e) {} finally {
+                inlineBusy = false;
+            }
+        }
+        if (inlineScanning) {
+            setTimeout(() => requestAnimationFrame(inlineScanLoop), 30);
+        }
+    }
+
+    function stopInlineCamera() {
+        inlineScanning = false;
+        inlineBusy = false;
+        if (inlineStream) {
+            inlineStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+            inlineStream = null;
+        }
+        const video = document.getElementById('inlineCamVideo');
+        if (video) {
+            video.srcObject = null;
+            video.style.display = 'none';
+        }
+        const ph = document.getElementById('inlineCamPlaceholder');
+        const guide = document.getElementById('inlineCamGuide');
+        const btnStart = document.getElementById('btnStartInlineCam');
+        const btnStop = document.getElementById('btnStopInlineCam');
+        if (ph) ph.style.display = 'block';
+        if (guide) guide.style.display = 'none';
+        if (btnStart) btnStart.style.display = 'inline-flex';
+        if (btnStop) btnStop.style.display = 'none';
+    }
+
+    function classifyZoneForLookup(title, categories) {
+        const txt = `${title || ''} ${categories || ''}`.toLowerCase();
+        if (txt.includes('bande') || txt.includes('comics') || txt.includes('manga') || txt.includes('astérix') || txt.includes('mortelle')) {
+            return { genre: 'BD', zoneKey: '2', zoneLabel: 'Bac BD 2 • Niveau 1', emoji: '💥', gradient: 'linear-gradient(135deg, #D97706, #F59E0B)' };
+        }
+        if (txt.includes('conte') || txt.includes('perrault') || txt.includes('grimm')) {
+            return { genre: 'Conte', zoneKey: '1_gauche', zoneLabel: 'Étagère 1 • Face Gauche (Contes)', emoji: '🧚', gradient: 'linear-gradient(135deg, #7C3AED, #5B21B6)' };
+        }
+        if (txt.includes('science') || txt.includes('animal') || txt.includes('histoire') || txt.includes('nature') || txt.includes('document') || txt.includes('dino')) {
+            return { genre: 'Documentaire', zoneKey: '8_droite', zoneLabel: 'Biblio verte 8 • Documentaires', emoji: '🔬', gradient: 'linear-gradient(135deg, #1E5139, #10B981)' };
+        }
+        return { genre: 'Roman', zoneKey: '1_droite', zoneLabel: 'Étagère 1 • Romans A–P (Rayon 2)', emoji: '📖', gradient: 'linear-gradient(135deg, #2A5C8A, #1E3A8A)' };
+    }
+
+    async function lookupRealIsbn(cleanIsbn) {
+        try {
+            const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${cleanIsbn}`);
+            if (res.ok) {
+                const data = await res.json();
+                if (data.items && data.items.length > 0) {
+                    const info = data.items[0].volumeInfo || {};
+                    const cover = info.imageLinks ? (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail || '').replace(/^http:/, 'https:') : '';
+                    const authors = Array.isArray(info.authors) ? info.authors.join(', ') : 'Auteur inconnu';
+                    const cats = Array.isArray(info.categories) ? info.categories.join(', ') : '';
+                    const cls = classifyZoneForLookup(info.title, cats);
+                    return {
+                        isbn: cleanIsbn,
+                        titre: info.title || `Livre ${cleanIsbn}`,
+                        auteur: authors,
+                        editeur: info.publisher || 'Éditeur non précisé',
+                        coverUrl: cover,
+                        ...cls
+                    };
+                }
+            }
+        } catch (e) {}
+
+        try {
+            const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${cleanIsbn}&format=json&jscmd=data`);
+            if (res.ok) {
+                const data = await res.json();
+                const book = data[`ISBN:${cleanIsbn}`];
+                if (book) {
+                    const authors = Array.isArray(book.authors) ? book.authors.map(a => a.name).join(', ') : 'Auteur inconnu';
+                    const pub = Array.isArray(book.publishers) && book.publishers[0] ? book.publishers[0].name : 'Éditeur non précisé';
+                    const cover = book.cover ? (book.cover.medium || book.cover.small || '') : '';
+                    const cls = classifyZoneForLookup(book.title, '');
+                    return {
+                        isbn: cleanIsbn,
+                        titre: book.title || `Livre ${cleanIsbn}`,
+                        auteur: authors,
+                        editeur: pub,
+                        coverUrl: cover,
+                        ...cls
+                    };
+                }
+            }
+        } catch (e) {}
+
+        return null;
+    }
+
+    function copyPairUrl() {
+        const url = getPhonePairUrl();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(() => notify('Lien de la douchette copié !', '📋')).catch(() => {});
+        }
+    }
+
     function openPhoneScannerModal() {
+        ensurePhonePairHost();
+        const pairUrl = getPhonePairUrl();
         const targetLabel = (lastFocusedInput && lastFocusedInput.isConnected && lastFocusedInput.offsetParent !== null)
             ? (lastFocusedInput.placeholder || lastFocusedInput.id || 'Champ actif sélectionné')
             : `Champ par défaut de l’onglet (${activeMainView})`;
-
-        const qrSvg = `
-            <svg width="118" height="118" viewBox="0 0 29 29" style="background:#FFFFFF; padding:6px; border:1px solid #CBD5E1; border-radius:10px;" aria-label="QR Code Douchette Wi-Fi">
-                <rect x="0" y="0" width="29" height="29" fill="#FFFFFF"/>
-                <path fill="#1E5139" d="M2,2 h7 v7 h-7 z M3,3 v5 h5 v-5 z M4.5,4.5 h2 v2 h-2 z
-                    M20,2 h7 v7 h-7 z M21,3 v5 h5 v-5 z M22.5,4.5 h2 v2 h-2 z
-                    M2,20 h7 v7 h-7 z M3,21 v5 h5 v-5 z M4.5,22.5 h2 v2 h-2 z
-                    M11,2 h2 v2 h-2 z M15,2 h3 v2 h-3 z M12,5 h3 v2 h-3 z M17,5 h2 v3 h-2 z
-                    M11,9 h4 v2 h-4 z M16,9 h2 v2 h-2 z M2,11 h3 v2 h-3 z M7,11 h2 v4 h-2 z
-                    M11,13 h3 v3 h-3 z M16,12 h3 v2 h-3 z M21,11 h2 v3 h-2 z M25,11 h2 v4 h-2 z
-                    M4,15 h4 v2 h-4 z M10,17 h2 v2 h-2 z M14,16 h4 v2 h-4 z M20,16 h3 v3 h-3 z
-                    M25,17 h2 v2 h-2 z M11,21 h2 v3 h-2 z M15,20 h3 v2 h-3 z M20,21 h2 v4 h-2 z
-                    M24,20 h3 v2 h-3 z M14,24 h4 v3 h-4 z M23,24 h4 v3 h-4 z"/>
-            </svg>`;
+        const qrSvg = generateQrSvg(pairUrl);
 
         openModal(
-            'Douchette Téléphone Wi-Fi sans fil — BCD Albert Camus',
-            `<div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+            'Douchette Téléphone sans fil — Scanner de vrais livres',
+            `<div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap; padding-bottom:12px; border-bottom:1px solid var(--border-light);">
                 <div style="flex-shrink:0; text-align:center;">
                     ${qrSvg}
-                    <div class="muted-xs" style="margin-top:4px;">Caméra téléphone</div>
+                    <div class="muted-xs" style="margin-top:4px;">Flashez avec votre téléphone</div>
                 </div>
-                <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
+                <div style="flex:1; min-width:230px; display:flex; flex-direction:column; gap:7px;">
                     <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                        <span class="status-pill pill-forest">Wi-Fi local chiffré (HTTPS)</span>
-                        <span class="status-pill pill-gold">Jeton de session unique</span>
+                        <span class="status-pill pill-forest">Vraie caméra ZXing WASM</span>
+                        <span class="status-pill pill-gold">Recherche ISBN en direct</span>
                     </div>
-                    <div class="mono-badge" style="padding:6px 10px; font-size:11.5px; word-break:break-all;">https://192.168.1.42:8443/?token=8K4P9Q</div>
-                    <p class="muted-xs">Flashez le QR Code avec l’appareil photo d’un smartphone : aucune application à installer. Chaque code-barres s’écrit directement dans le champ sélectionné.</p>
+                    <div id="phonePeerStatusBanner" style="font-size:12px; font-weight:700; color:var(--forest);">${escapeHtml(hostPeerStatus)}</div>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <div class="mono-badge" style="padding:5px 8px; font-size:10.5px; word-break:break-all; flex:1;">${escapeHtml(pairUrl)}</div>
+                        <button type="button" class="btn-soft-sm" onclick="copyPairUrl()">Copier</button>
+                        <a class="btn-soft-sm" href="${escapeHtml(pairUrl)}" target="_blank" style="text-decoration:none;">Ouvrir</a>
+                    </div>
                     <div class="alert-inline-ok">
-                        <strong>Destination actuelle du scan :</strong> ${escapeHtml(targetLabel)}
+                        <strong>Destination du scan sur cet écran :</strong> ${escapeHtml(targetLabel)}
                     </div>
                 </div>
             </div>
+
             <div class="detail-section-card" style="margin-top:12px;">
-                <h4>Tester un bip depuis la douchette téléphone</h4>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
-                    <button type="button" class="btn-forest-sm" onclick="simulatePhoneScan('9782070612802', 'Charlie et la Chocolaterie')">Scanner ISBN (9782070612802)</button>
-                    <button type="button" class="btn-soft-sm" onclick="simulatePhoneScan('#102', 'Exemplaire #102')">Scanner exemplaire (#102)</button>
-                    <button type="button" class="btn-soft-sm" onclick="simulatePhoneScan('E-CM107', 'Carte élève E-CM107')">Scanner badge élève (E-CM107)</button>
+                <div class="section-row-head">
+                    <h4>Scanner directement avec la caméra de cet appareil (téléphone ou webcam)</h4>
+                    <div style="display:flex; gap:6px;">
+                        <button id="btnStartInlineCam" type="button" class="btn-forest-sm" onclick="startInlineCamera()">Démarrer la caméra</button>
+                        <button id="btnStopInlineCam" type="button" class="btn-soft-sm" style="display:none;" onclick="stopInlineCamera()">Arrêter</button>
+                    </div>
+                </div>
+                <div class="inline-cam-wrap">
+                    <div id="inlineCamPlaceholder" style="color:#D4D4D8; font-size:12px; text-align:center; padding:14px;">
+                        Appuyez sur « Démarrer la caméra » et présentez le code-barres au dos d’un livre.
+                    </div>
+                    <video id="inlineCamVideo" playsinline muted autoplay></video>
+                    <div id="inlineCamGuide" class="inline-cam-guide"></div>
+                </div>
+                <div id="inlineCamStatus" class="muted-xs">Compatible iPhone Safari, Android Chrome et webcam PC.</div>
+            </div>
+
+            <div class="detail-section-card" style="margin-top:10px;">
+                <h4>Démonstration rapide (sans livre sous la main)</h4>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+                    <button type="button" class="btn-forest-sm" onclick="simulatePhoneScan('9782070612802', 'Charlie et la Chocolaterie')">ISBN 9782070612802</button>
+                    <button type="button" class="btn-soft-sm" onclick="simulatePhoneScan('9782070584628', 'Harry Potter')">ISBN 9782070584628</button>
+                    <button type="button" class="btn-soft-sm" onclick="simulatePhoneScan('#102', 'Exemplaire #102')">Exemplaire #102</button>
+                    <button type="button" class="btn-soft-sm" onclick="simulatePhoneScan('E-CM107', 'Carte élève E-CM107')">Badge E-CM107</button>
                 </div>
             </div>`,
             `<button class="btn-soft" onclick="closeModal()">Fermer</button>`
         );
     }
 
-    function simulatePhoneScan(code, label) {
-        closeModal();
+    async function handleExternalBarcode(rawCode, sourceLabel) {
+        const code = String(rawCode || '').trim();
+        if (!code) {
+            return { title: 'Code vide', subtitle: '', coverUrl: '', zone: '', targetScreen: activeMainView, matchType: 'inconnu' };
+        }
         chime();
 
-        // Si un champ visible de l'application avait le focus (ex: recherche Les Livres ou Étiquettes), on écrit dedans sans changer d'écran
+        const cleanIsbn = code.replace(/[^0-9Xx]/g, '').toUpperCase();
+        const isValidIsbn = cleanIsbn.length === 10 || cleanIsbn.length === 13;
+
+        // 1) Vérifier si déjà au catalogue ou exemplaire #id
+        let foundBook = CATALOG_BOOKS.find(b => b.isbn.replace(/[^0-9Xx]/gi, '').toUpperCase() === cleanIsbn)
+            || CATALOG_BOOKS.find(b => b.exemplaires.some(ex => ex.id.toLowerCase() === code.toLowerCase()));
+
+        // 2) Si vrai ISBN inconnu du catalogue de démonstration, interrogation Google Books / OpenLibrary en direct !
+        let addedRealBook = false;
+        if (!foundBook && isValidIsbn) {
+            notify(`Recherche du livre ISBN <strong>${escapeHtml(cleanIsbn)}</strong> sur Google Books / OpenLibrary…`, '🔍');
+            const meta = await lookupRealIsbn(cleanIsbn);
+            if (meta) {
+                const newExId = '#' + (300 + CATALOG_BOOKS.length);
+                const words = (meta.auteur || 'BCD').split(/\s+/);
+                const coteAuthor = (words[words.length - 1] || 'BCD').slice(0, 3).toUpperCase();
+                foundBook = {
+                    id: 'bk-' + (CATALOG_BOOKS.length + 1),
+                    titre: meta.titre,
+                    auteur: meta.auteur,
+                    editeur: meta.editeur,
+                    isbn: cleanIsbn,
+                    cote: `${meta.genre.charAt(0)} ${coteAuthor}`,
+                    genre: meta.genre,
+                    theme: 'Découverte en direct',
+                    niveau: 'Tous niveaux',
+                    emoji: meta.emoji,
+                    gradient: meta.gradient,
+                    coverUrl: meta.coverUrl,
+                    zoneKey: meta.zoneKey,
+                    zoneLabel: meta.zoneLabel,
+                    malletteCode: null,
+                    addedOrder: CATALOG_BOOKS.length + 15,
+                    ressources: [],
+                    exemplaires: [{ id: newExId, statut: 'DISPONIBLE', dateAjout: "Aujourd'hui", etat: 'Ajouté par téléphone' }]
+                };
+                CATALOG_BOOKS.unshift(foundBook);
+                addedRealBook = true;
+                rebuildRecolementItems();
+            }
+        }
+
+        // 3) Si un champ visible de l'application avait le focus (ex: recherche Les Livres, Étiquettes, Récolement)
         if (lastFocusedInput && lastFocusedInput.isConnected && lastFocusedInput.offsetParent !== null) {
+            const valToWrite = foundBook ? foundBook.isbn : code;
             lastFocusedInput.focus();
-            lastFocusedInput.value = code;
+            lastFocusedInput.value = valToWrite;
             lastFocusedInput.dispatchEvent(new Event('input', { bubbles: true }));
             if (lastFocusedInput.id === 'etiqQuickInput') {
                 quickAddEtiquetteBook();
             } else if (lastFocusedInput.id === 'expressReturnInput' && typeof window.handleExpressReturn === 'function') {
-                window.handleExpressReturn({ preventDefault: () => {} });
+                if (foundBook && typeof window.highlightBcdZone === 'function') {
+                    window.highlightBcdZone(foundBook.zoneKey, true, foundBook.titre);
+                } else {
+                    window.handleExpressReturn({ preventDefault: () => {} });
+                }
             } else if (lastFocusedInput.id === 'scanInputField' && typeof window.handleScanInput === 'function') {
-                window.handleScanInput({ preventDefault: () => {} });
-            } else if (lastFocusedInput.closest('#view-recolement') || (activeMainView === 'gestion' && GESTION_STATE.subTab === 'recolement')) {
+                if (foundBook && typeof window.highlightBcdZone === 'function') {
+                    window.highlightBcdZone(foundBook.zoneKey, true, foundBook.titre);
+                } else {
+                    window.handleScanInput({ preventDefault: () => {} });
+                }
+            } else if (activeMainView === 'gestion' && GESTION_STATE.subTab === 'recolement') {
                 scanRecolementItem();
             }
-            notify(`Douchette téléphone : <strong>${escapeHtml(code)}</strong> saisi dans le champ actif (${escapeHtml(label || code)})`, '📱');
-            return;
+            if (foundBook) {
+                selectCatalogBook(foundBook.id);
+                notify(`${sourceLabel} : <strong>${escapeHtml(foundBook.titre)}</strong> (${escapeHtml(foundBook.zoneLabel)})`, '📱');
+                return {
+                    title: foundBook.titre,
+                    subtitle: `${foundBook.auteur} • ${addedRealBook ? 'Ajouté au catalogue' : 'Catalogue BCD'}`,
+                    coverUrl: foundBook.coverUrl || '',
+                    zone: foundBook.zoneLabel,
+                    targetScreen: `Champ actif (${activeMainView})`,
+                    matchType: 'ok'
+                };
+            }
+            notify(`${sourceLabel} : <strong>${escapeHtml(code)}</strong> saisi dans le champ actif`, '📱');
+            return { title: code, subtitle: 'Saisi dans le champ actif', coverUrl: '', zone: '', targetScreen: activeMainView, matchType: 'ok' };
         }
 
-        // Sinon routage naturel selon l'écran ouvert
-        if (activeMainView === 'livres') {
-            onLivresSearch(code);
-            notify(`Douchette téléphone : recherche <strong>${escapeHtml(code)}</strong> dans Les Livres`, '📱');
-        } else if (activeMainView === 'gestion' && GESTION_STATE.subTab === 'etiquettes') {
+        // 4) Routage naturel selon l'écran ouvert
+        if (activeMainView === 'livres' && foundBook) {
+            LIVRES_STATE.selectedBookId = foundBook.id;
+            LIVRES_STATE.search = '';
+            renderLivresView();
+            notify(`${sourceLabel} : <strong>${escapeHtml(foundBook.titre)}</strong> affiché dans Les Livres`, '📚');
+            return { title: foundBook.titre, subtitle: foundBook.auteur, coverUrl: foundBook.coverUrl || '', zone: foundBook.zoneLabel, targetScreen: 'Les Livres', matchType: 'ok' };
+        }
+        if (activeMainView === 'gestion' && GESTION_STATE.subTab === 'etiquettes') {
             const inp = document.getElementById('etiqQuickInput');
             if (inp) {
-                inp.value = code;
+                inp.value = foundBook ? foundBook.isbn : code;
                 quickAddEtiquetteBook();
             }
-            notify(`Douchette téléphone : <strong>${escapeHtml(code)}</strong> ajouté aux étiquettes`, '📱');
-        } else {
-            const scanInp = document.getElementById('scanInputField');
-            if (scanInp && typeof window.handleScanInput === 'function') {
-                scanInp.value = code;
-                window.handleScanInput({ preventDefault: () => {} });
-            }
-            notify(`Douchette téléphone : <strong>${escapeHtml(code)}</strong> reçu au Comptoir`, '📱');
+            return { title: foundBook ? foundBook.titre : code, subtitle: 'Ajouté aux étiquettes A4', coverUrl: foundBook ? (foundBook.coverUrl || '') : '', zone: foundBook ? foundBook.zoneLabel : '', targetScreen: 'Étiquettes A4', matchType: 'ok' };
         }
+
+        // Par défaut : au Comptoir
+        if (foundBook) {
+            if (typeof window.highlightBcdZone === 'function') {
+                window.highlightBcdZone(foundBook.zoneKey, true, foundBook.titre);
+            }
+            if (addedRealBook) renderLivresView();
+            notify(`${sourceLabel} : <strong>${escapeHtml(foundBook.titre)}</strong> → ${escapeHtml(foundBook.zoneLabel)}`, '📱');
+            return {
+                title: foundBook.titre,
+                subtitle: `${foundBook.auteur}${addedRealBook ? ' • Trouvé en direct (Google/OpenLibrary)' : ' • Catalogue BCD'}`,
+                coverUrl: foundBook.coverUrl || '',
+                zone: foundBook.zoneLabel,
+                targetScreen: 'Le Comptoir',
+                matchType: 'ok'
+            };
+        }
+
+        const scanInp = document.getElementById('scanInputField');
+        if (scanInp && typeof window.handleScanInput === 'function') {
+            scanInp.value = code;
+            window.handleScanInput({ preventDefault: () => {} });
+        }
+        notify(`${sourceLabel} : <strong>${escapeHtml(code)}</strong> reçu au Comptoir`, '📱');
+        return { title: code, subtitle: 'Code transmis au Comptoir', coverUrl: '', zone: '', targetScreen: 'Le Comptoir', matchType: 'warn' };
+    }
+
+    function simulatePhoneScan(code, label) {
+        closeModal();
+        handleExternalBarcode(code, label || 'Test');
     }
 
     // ------------------------------------------------------------------------
@@ -3651,6 +4043,10 @@
     window.fixZeroCopyAnomaly = fixZeroCopyAnomaly;
     window.openPhoneScannerModal = openPhoneScannerModal;
     window.simulatePhoneScan = simulatePhoneScan;
+    window.startInlineCamera = startInlineCamera;
+    window.stopInlineCamera = stopInlineCamera;
+    window.copyPairUrl = copyPairUrl;
+    window.handleExternalBarcode = handleExternalBarcode;
     window.CATALOG_BOOKS = CATALOG_BOOKS;
     window.MALLETTES_DATA = MALLETTES_DATA;
     window.USERS_DATA = USERS_DATA;

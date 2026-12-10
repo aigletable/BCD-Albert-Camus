@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Douchette Mobile — BCD Albert Camus</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Plus Jakarta Sans", sans-serif;
+      background: #F7F4ED;
+      color: #1F1B16;
+      padding-bottom: 32px;
+    }
+    header {
+      background: #1E5139;
+      color: #FFFFFF;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-right { display: flex; align-items: center; gap: 6px; }
+    .pill {
+      background: rgba(255,255,255,0.18);
+      color: #FFF;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .pill.ok { background: #10B981; color: #052E16; }
+    .pill.warn { background: #FBBF24; color: #451A03; }
+    main { max-width: 540px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E2DBD0;
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 2px 6px rgba(31,27,22,0.05);
+    }
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 230px;
+      background: #18181B;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #camVideo {
+      width: 100%;
+      height: auto;
+      max-height: 340px;
+      object-fit: cover;
+      display: none;
+    }
+    #readerPlaceholder {
+      color: #D4D4D8;
+      font-size: 13px;
+      text-align: center;
+      padding: 18px;
+      line-height: 1.45;
+    }
+    .aim-guide {
+      position: absolute;
+      left: 7%; right: 7%;
+      top: 50%; height: 38%;
+      transform: translateY(-50%);
+      border: 2px dashed rgba(250, 204, 21, 0.9);
+      border-radius: 8px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.24);
+      pointer-events: none;
+      display: none;
+    }
+    .controls-bar {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #FCFAF5;
+      border: 1px solid #E2DBD0;
+      border-radius: 10px;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    select, input[type="text"] {
+      flex: 1;
+      min-width: 150px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #D7CEC0;
+      background: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1F1B16;
+    }
+    .zoom-chip {
+      border: 1px solid #D7CEC0;
+      background: #FFFFFF;
+      color: #1F1B16;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .zoom-chip.active { background: #1E5139; color: #FFFFFF; border-color: #1E5139; }
+    #zoomRange { flex: 1; min-width: 80px; accent-color: #1E5139; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .action-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      flex: 1;
+      min-width: 135px;
+    }
+    .btn-primary { background: #1E5139; color: #FFFFFF; }
+    .btn-stop { background: #C85A32; color: #FFFFFF; display: none; }
+    .btn-secondary { background: #F2EEE6; color: #1F1B16; border: 1px solid #D7CEC0; }
+    .status-box {
+      border-left: 4px solid #1E5139;
+      background: #F4FAF6;
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: background 0.18s;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .status-box.flash { background: #B8EBD0; }
+    .status-box.warn { border-left-color: #D49B28; background: #FBF3E0; }
+    .status-box.error { border-left-color: #C85A32; background: #FCEEE8; }
+    .cover-thumb {
+      width: 54px;
+      height: 76px;
+      border-radius: 6px;
+      border: 1px solid #D7CEC0;
+      background: #F2EEE6;
+      object-fit: cover;
+      flex-shrink: 0;
+      display: none;
+    }
+    .status-meta { flex: 1; min-width: 0; }
+    .status-title { font-size: 15px; font-weight: 800; margin-bottom: 3px; word-break: break-word; }
+    .status-sub { font-size: 12.5px; color: #4A433B; line-height: 1.35; }
+    .badges-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+    .mini-badge {
+      background: #E7F0EC;
+      color: #1E5139;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .mini-badge.gold { background: #FBF3E0; color: #8C610E; border: 1px solid #E8CD94; }
+    .status-code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #665E53; margin-top: 5px; }
+    ul { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
+    li {
+      background: #FCFAF5;
+      border: 1px solid #EAE3D5;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .time { color: #665E53; font-family: ui-monospace, Menlo, monospace; font-size: 11px; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      <span>Douchette BCD Albert Camus</span>
+    </h1>
+    <div class="header-right">
+      <span class="pill" id="connPill">Initialisation…</span>
+      <a href="index.html" class="pill">Comptoir</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="viewport-wrap">
+        <div id="readerPlaceholder">Appuyez sur « Démarrer la caméra ».<br>Visez le code-barres au dos d'un livre (ISBN) pour le scanner en direct.</div>
+        <video id="camVideo" playsinline muted autoplay></video>
+        <div id="aimGuide" class="aim-guide"></div>
+      </div>
+
+      <div id="cameraControls" class="controls-bar">
+        <div class="controls-row" id="lensRow" style="display:none;">
+          <span style="font-size:11.5px;font-weight:800;color:#4A433B;">Objectif :</span>
+          <select id="cameraSelect" onchange="switchCamera(this.value)"></select>
+        </div>
+        <div class="controls-row" id="zoomRow" style="display:none;">
+          <span style="font-size:11.5px;font-weight:800;color:#4A433B;">Zoom :</span>
+          <button class="zoom-chip" onclick="applyZoom(1)">1×</button>
+          <button class="zoom-chip" onclick="applyZoom(2)">2×</button>
+          <button class="zoom-chip" onclick="applyZoom(3)">3×</button>
+          <input id="zoomRange" type="range" min="1" max="4" step="0.1" value="2" oninput="applyZoom(parseFloat(this.value))">
+          <button id="btnTorch" class="zoom-chip" style="display:none;" onclick="toggleTorch()">Torche</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnStart" class="action-btn btn-primary" onclick="startScanner()">Démarrer la caméra</button>
+        <button id="btnStop" class="action-btn btn-stop" onclick="stopScanner()">Arrêter</button>
+        <button class="action-btn btn-secondary" onclick="testSampleIsbn()">Tester un ISBN réel</button>
+      </div>
+    </div>
+
+    <div class="card status-box" id="statusBox">
+      <img id="coverImg" class="cover-thumb" alt="">
+      <div class="status-meta">
+        <div class="status-title" id="statusTitle">Prêt à scanner</div>
+        <div class="status-sub" id="statusSub">Visez le code-barres d'un livre dans le cadre jaune ou saisissez un ISBN ci-dessous.</div>
+        <div class="badges-row" id="badgesRow"></div>
+        <div class="status-code" id="statusCode"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800; font-size:12.5px; margin-bottom:6px;">Saisie manuelle ou test ISBN</div>
+      <form class="controls-row" onsubmit="submitManual(event)">
+        <input id="manualCode" type="text" placeholder="Ex : 9782070612802, 9782266261197…">
+        <button type="submit" class="zoom-chip active" style="padding:8px 14px;">Scanner</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800; font-size:13px;">Derniers livres scannés</div>
+      <ul id="historyList">
+        <li style="color:#665E53;">Aucun scan pour l'instant.</li>
+      </ul>
+    </div>
+  </main>
+
+  <script src="js/zxing_reader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="window._peerLoadError=true"></script>
+  <script>
+    const PAIR_ID = (new URLSearchParams(window.location.search).get("pair") || "").trim();
+    let wasmReady = false;
+    let activeStream = null;
+    let activeTrack = null;
+    let scanning = false;
+    let busyDecoding = false;
+    let torchOn = false;
+    let audioCtx = null;
+
+    let peerInstance = null;
+    let pairConn = null;
+    let ackWaiters = new Map();
+
+    let lastSentCode = "";
+    let lastSentTs = 0;
+
+    const cropCanvas = document.createElement("canvas");
+    const cropCtx = cropCanvas.getContext("2d", { willReadFrequently: true });
+
+    const READER_OPTS = {
+      formats: ["Code128", "Code39", "EAN-13", "EAN-8", "UPC-A", "QRCode"],
+      tryHarder: true,
+      tryRotate: false,
+      tryInvert: false,
+      tryDownscale: true,
+      maxNumberOfSymbols: 1
+    };
+
+    function setConnBadge(text, tone) {
+      const pill = document.getElementById("connPill");
+      if (!pill) return;
+      pill.textContent = text;
+      pill.classList.remove("ok", "warn");
+      if (tone === "ok") pill.classList.add("ok");
+      else if (tone === "warn") pill.classList.add("warn");
+    }
+
+    function initPeerPairing() {
+      if (!PAIR_ID) {
+        setConnBadge("Mode autonome", "");
+        return;
+      }
+      if (typeof Peer === "undefined") {
+        setConnBadge("Autonome (sans relai)", "warn");
+        return;
+      }
+      setConnBadge("Connexion au PC…", "warn");
+      try {
+        peerInstance = new Peer();
+        peerInstance.on("open", () => {
+          pairConn = peerInstance.connect(PAIR_ID, { reliable: true });
+          const fallbackTimer = setTimeout(() => {
+            if (!pairConn || !pairConn.open) {
+              setConnBadge("Liaison P2P bloquée • Autonome", "warn");
+            }
+          }, 6000);
+
+          pairConn.on("open", () => {
+            clearTimeout(fallbackTimer);
+            setConnBadge("Connecté au PC", "ok");
+            showStatus(
+              "Téléphone relié à la maquette PC",
+              "Chaque livre scanné ici s'affiche immédiatement sur l'écran du PC.",
+              "", "", "Comptoir PC", "Session : " + PAIR_ID, "ok"
+            );
+          });
+          pairConn.on("data", (msg) => {
+            if (msg && msg.type === "ack" && msg.reqId && ackWaiters.has(msg.reqId)) {
+              const resolver = ackWaiters.get(msg.reqId);
+              ackWaiters.delete(msg.reqId);
+              resolver(msg);
+            }
+          });
+          pairConn.on("close", () => setConnBadge("PC déconnecté", "warn"));
+          pairConn.on("error", () => setConnBadge("Autonome", "warn"));
+        });
+        peerInstance.on("error", () => setConnBadge("Mode autonome", "warn"));
+      } catch (e) {
+        setConnBadge("Mode autonome", "warn");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      initPeerPairing();
+      try {
+        if (typeof ZXingWASM === "undefined") {
+          throw new Error("ZXingWASM indisponible");
+        }
+        await ZXingWASM.prepareZXingModule({
+          overrides: {
+            locateFile: (path) => path.endsWith(".wasm") ? "js/zxing_reader.wasm" : path
+          },
+          fireImmediately: true
+        });
+        wasmReady = true;
+        if (!PAIR_ID) setConnBadge("Caméra prête (WASM)", "ok");
+      } catch (err) {
+        setConnBadge("Erreur WASM", "warn");
+        showStatus("Erreur décodeur caméra", String(err), "", "", "", "", "error");
+      }
+    });
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playBeep(freq = 1180, durationMs = 95) {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.22;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); }, durationMs);
+      } catch (e) {}
+    }
+
+    async function startScanner(preferredDeviceId) {
+      unlockAudio();
+      await stopScanner();
+
+      if (!wasmReady) {
+        showStatus("Chargement en cours", "Patientez 1 seconde puis réessayez.", "", "", "", "", "warn");
+        return;
+      }
+
+      const constraints = {
+        audio: false,
+        video: preferredDeviceId
+          ? { deviceId: { exact: preferredDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+          : { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      };
+
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const video = document.getElementById("camVideo");
+        video.srcObject = activeStream;
+        await video.play();
+
+        document.getElementById("readerPlaceholder").style.display = "none";
+        video.style.display = "block";
+        document.getElementById("aimGuide").style.display = "block";
+        document.getElementById("btnStart").style.display = "none";
+        document.getElementById("btnStop").style.display = "block";
+
+        const tracks = activeStream.getVideoTracks();
+        if (tracks.length > 0) {
+          activeTrack = tracks[0];
+          await setupTrackCapabilities(activeTrack);
+          await populateCameraLenses(activeTrack.getSettings ? activeTrack.getSettings().deviceId : "");
+        }
+
+        scanning = true;
+        requestAnimationFrame(scanFrameLoop);
+      } catch (err) {
+        showStatus("Caméra bloquée", String(err), "", "", "", "", "error");
+        await stopScanner();
+      }
+    }
+
+    async function switchCamera(deviceId) {
+      if (!deviceId) return;
+      await startScanner(deviceId);
+    }
+
+    async function populateCameraLenses(currentDeviceId) {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter(d => d.kind === "videoinput");
+        const sel = document.getElementById("cameraSelect");
+        const lensRow = document.getElementById("lensRow");
+        if (cams.length <= 1) {
+          lensRow.style.display = "none";
+          return;
+        }
+        sel.innerHTML = "";
+        cams.forEach((cam, idx) => {
+          const opt = document.createElement("option");
+          opt.value = cam.deviceId;
+          opt.textContent = cam.label || `Caméra ${idx + 1}`;
+          if (cam.deviceId === currentDeviceId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        lensRow.style.display = "flex";
+        document.getElementById("cameraControls").style.display = "flex";
+      } catch (e) {}
+    }
+
+    async function setupTrackCapabilities(track) {
+      torchOn = false;
+      const caps = track.getCapabilities ? track.getCapabilities() : {};
+      if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous")) {
+        try { await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
+      }
+
+      const bar = document.getElementById("cameraControls");
+      const zoomRow = document.getElementById("zoomRow");
+      const range = document.getElementById("zoomRange");
+      const torchBtn = document.getElementById("btnTorch");
+
+      let showZoomRow = false;
+      if (caps && caps.zoom) {
+        range.min = caps.zoom.min || 1;
+        range.max = Math.min(caps.zoom.max || 4, 5);
+        range.step = caps.zoom.step || 0.1;
+        showZoomRow = true;
+        await applyZoom(2.0);
+      }
+      if (caps && caps.torch) {
+        torchBtn.style.display = "inline-block";
+        torchBtn.classList.remove("active");
+        showZoomRow = true;
+      } else {
+        torchBtn.style.display = "none";
+      }
+      zoomRow.style.display = showZoomRow ? "flex" : "none";
+      if (showZoomRow) bar.style.display = "flex";
+    }
+
+    async function applyZoom(val) {
+      if (!activeTrack || !activeTrack.applyConstraints) return;
+      const caps = activeTrack.getCapabilities ? activeTrack.getCapabilities() : {};
+      if (!caps || !caps.zoom) return;
+      const clamped = Math.max(caps.zoom.min || 1, Math.min(caps.zoom.max || 4, val));
+      try {
+        await activeTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
+        document.getElementById("zoomRange").value = clamped;
+        document.querySelectorAll(".zoom-chip").forEach(btn => {
+          if (btn.textContent.endsWith("×")) {
+            const z = parseFloat(btn.textContent);
+            btn.classList.toggle("active", Math.abs(z - clamped) < 0.15);
+          }
+        });
+      } catch (e) {}
+    }
+
+    async function toggleTorch() {
+      if (!activeTrack || !activeTrack.applyConstraints) return;
+      torchOn = !torchOn;
+      try {
+        await activeTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
+        document.getElementById("btnTorch").classList.toggle("active", torchOn);
+      } catch (e) {
+        torchOn = false;
+      }
+    }
+
+    async function scanFrameLoop() {
+      if (!scanning) return;
+      const video = document.getElementById("camVideo");
+      if (!busyDecoding && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+        busyDecoding = true;
+        try {
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          const cropW = Math.max(240, Math.floor(vw * 0.86));
+          const cropH = Math.max(120, Math.floor(vh * 0.38));
+          const cropX = Math.floor((vw - cropW) / 2);
+          const cropY = Math.floor((vh - cropH) / 2);
+
+          if (cropCanvas.width !== cropW || cropCanvas.height !== cropH) {
+            cropCanvas.width = cropW;
+            cropCanvas.height = cropH;
+          }
+          cropCtx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+          const imgData = cropCtx.getImageData(0, 0, cropW, cropH);
+
+          const t0 = performance.now();
+          const results = await ZXingWASM.readBarcodesFromImageData(imgData, READER_OPTS);
+          const decodeMs = Math.round(performance.now() - t0);
+
+          if (!pairConn || !pairConn.open) {
+            setConnBadge(`${vw}×${vh} • ${decodeMs} ms`, "ok");
+          }
+
+          if (results && results.length > 0 && results[0].text) {
+            handleDecoded(results[0].text, results[0].format || "Caméra");
+          }
+        } catch (err) {
+        } finally {
+          busyDecoding = false;
+        }
+      }
+      if (scanning) {
+        setTimeout(() => requestAnimationFrame(scanFrameLoop), 20);
+      }
+    }
+
+    async function stopScanner() {
+      scanning = false;
+      busyDecoding = false;
+      torchOn = false;
+      activeTrack = null;
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+        activeStream = null;
+      }
+      const video = document.getElementById("camVideo");
+      video.srcObject = null;
+      video.style.display = "none";
+      document.getElementById("aimGuide").style.display = "none";
+      document.getElementById("cameraControls").style.display = "none";
+      document.getElementById("readerPlaceholder").style.display = "block";
+      document.getElementById("btnStop").style.display = "none";
+      document.getElementById("btnStart").style.display = "block";
+    }
+
+    function handleDecoded(decodedText, sourceLabel) {
+      const now = Date.now();
+      const code = (decodedText || "").trim();
+      if (!code) return;
+      if (code === lastSentCode && (now - lastSentTs) < 1600) return;
+      lastSentCode = code;
+      lastSentTs = now;
+      playBeep(1180, 95);
+      if (navigator.vibrate) navigator.vibrate(50);
+      processScannedCode(code, sourceLabel);
+    }
+
+    function testSampleIsbn() {
+      playBeep(980, 90);
+      processScannedCode("9782070612802", "Test ISBN");
+    }
+
+    function submitManual(e) {
+      e.preventDefault();
+      const inp = document.getElementById("manualCode");
+      const val = (inp.value || "").trim();
+      if (!val) return;
+      inp.value = "";
+      playBeep(1100, 80);
+      processScannedCode(val, "Manuel");
+    }
+
+    function classifyZoneFromMeta(title, categories) {
+      const txt = `${title || ""} ${categories || ""}`.toLowerCase();
+      if (txt.includes("bande") || txt.includes("comics") || txt.includes("manga") || txt.includes("astérix") || txt.includes("mortelle")) {
+        return "Bac BD 2 • Niveau 1";
+      }
+      if (txt.includes("conte") || txt.includes("perrault") || txt.includes("grimm")) {
+        return "Étagère 1 • Face Gauche (Contes)";
+      }
+      if (txt.includes("science") || txt.includes("animal") || txt.includes("histoire") || txt.includes("nature") || txt.includes("document")) {
+        return "Biblio verte 8 • Documentaires";
+      }
+      return "Étagère 1 • Romans A–P (Rayon 2)";
+    }
+
+    async function lookupIsbnStandalone(code) {
+      const clean = code.replace(/[^0-9Xx]/g, "").toUpperCase();
+      if (clean.length !== 10 && clean.length !== 13) {
+        return {
+          title: `Code détecté : ${code}`,
+          subtitle: "Non reconnu comme ISBN à 10 ou 13 chiffres.",
+          coverUrl: "",
+          zone: "",
+          targetScreen: "Scanner autonome",
+          matchType: "inconnu"
+        };
+      }
+
+      try {
+        const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${clean}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.items && data.items.length > 0) {
+            const info = data.items[0].volumeInfo || {};
+            const cover = info.imageLinks ? (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail || "").replace(/^http:/, "https:") : "";
+            const authors = Array.isArray(info.authors) ? info.authors.join(", ") : "Auteur inconnu";
+            const cats = Array.isArray(info.categories) ? info.categories.join(", ") : "";
+            return {
+              title: info.title || `Livre ${clean}`,
+              subtitle: `${authors}${info.publisher ? " • " + info.publisher : ""}`,
+              coverUrl: cover,
+              zone: classifyZoneFromMeta(info.title, cats),
+              targetScreen: "Google Books (direct)",
+              matchType: "ok"
+            };
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${clean}&format=json&jscmd=data`);
+        if (res.ok) {
+          const data = await res.json();
+          const book = data[`ISBN:${clean}`];
+          if (book) {
+            const authors = Array.isArray(book.authors) ? book.authors.map(a => a.name).join(", ") : "Auteur inconnu";
+            const pub = Array.isArray(book.publishers) && book.publishers[0] ? book.publishers[0].name : "";
+            const cover = book.cover ? (book.cover.medium || book.cover.small || "") : "";
+            return {
+              title: book.title || `Livre ${clean}`,
+              subtitle: `${authors}${pub ? " • " + pub : ""}`,
+              coverUrl: cover,
+              zone: classifyZoneFromMeta(book.title, ""),
+              targetScreen: "OpenLibrary (direct)",
+              matchType: "ok"
+            };
+          }
+        }
+      } catch (e) {}
+
+      return {
+        title: `ISBN ${clean}`,
+        subtitle: "Livre non trouvé dans Google Books / OpenLibrary.",
+        coverUrl: "",
+        zone: "À vérifier en BCD",
+        targetScreen: "Mode autonome",
+        matchType: "warn"
+      };
+    }
+
+    async function processScannedCode(code, sourceLabel) {
+      const t0 = performance.now();
+      showStatus("Recherche en cours…", `Analyse du code ${code} (${sourceLabel})…`, "", "", "", code, "warn");
+
+      // 1) Si jumelé en direct à un PC, envoyer via WebRTC DataChannel
+      if (pairConn && pairConn.open) {
+        const reqId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const ackPromise = new Promise((resolve) => {
+          ackWaiters.set(reqId, resolve);
+          setTimeout(() => {
+            if (ackWaiters.has(reqId)) {
+              ackWaiters.delete(reqId);
+              resolve(null);
+            }
+          }, 4500);
+        });
+        try {
+          pairConn.send({ type: "scan", reqId, code, source: sourceLabel });
+          const ack = await ackPromise;
+          if (ack) {
+            const ms = Math.round(performance.now() - t0);
+            const tone = ack.matchType === "inconnu" ? "warn" : "ok";
+            showStatus(
+              ack.title || code,
+              (ack.subtitle || "Reçu par le PC") + ` • ${ms} ms`,
+              ack.coverUrl || "",
+              ack.zone || "",
+              ack.targetScreen || "PC Comptoir",
+              `Code : ${code} (${sourceLabel})`,
+              tone
+            );
+            prependHistory(ack.title || code, code, ms);
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // 2) Sinon recherche directe sur Internet (Google Books / OpenLibrary)
+      const data = await lookupIsbnStandalone(code);
+      const ms = Math.round(performance.now() - t0);
+      showStatus(
+        data.title,
+        `${data.subtitle} • ${ms} ms`,
+        data.coverUrl,
+        data.zone,
+        data.targetScreen,
+        `Code : ${code} (${sourceLabel})`,
+        data.matchType === "inconnu" ? "warn" : data.matchType
+      );
+      prependHistory(data.title, code, ms);
+    }
+
+    function showStatus(title, sub, coverUrl, zone, targetScreen, codeText, tone) {
+      const box = document.getElementById("statusBox");
+      box.classList.remove("warn", "error", "flash");
+      if (tone === "warn") box.classList.add("warn");
+      else if (tone === "error") box.classList.add("error");
+      else box.classList.add("flash");
+      setTimeout(() => box.classList.remove("flash"), 280);
+
+      const img = document.getElementById("coverImg");
+      if (coverUrl) {
+        img.src = coverUrl;
+        img.style.display = "block";
+        img.onerror = () => { img.style.display = "none"; };
+      } else {
+        img.style.display = "none";
+      }
+
+      const badges = document.getElementById("badgesRow");
+      badges.innerHTML = "";
+      if (targetScreen) {
+        const b = document.createElement("span");
+        b.className = "mini-badge";
+        b.textContent = targetScreen;
+        badges.appendChild(b);
+      }
+      if (zone) {
+        const z = document.createElement("span");
+        z.className = "mini-badge gold";
+        z.textContent = zone;
+        badges.appendChild(z);
+      }
+
+      document.getElementById("statusTitle").textContent = title;
+      document.getElementById("statusSub").textContent = sub;
+      document.getElementById("statusCode").textContent = codeText;
+    }
+
+    function prependHistory(label, code, ms) {
+      const ul = document.getElementById("historyList");
+      if (ul.children.length === 1 && ul.children[0].textContent.includes("Aucun scan")) {
+        ul.innerHTML = "";
+      }
+      const li = document.createElement("li");
+      const now = new Date().toLocaleTimeString("fr-FR");
+      li.innerHTML = `<span><strong>${escapeHtml(label)}</strong> <span style="color:#665E53">(${escapeHtml(code)})</span></span><span class="time">${now} • ${ms}ms</span>`;
+      ul.prepend(li);
+      while (ul.children.length > 15) ul.removeChild(ul.lastChild);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+  </script>
+</body>
+</html>
